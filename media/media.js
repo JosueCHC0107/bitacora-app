@@ -40,7 +40,21 @@ window.MEDIA = {
     'Puente de glúteo con mancuerna': 'media/fuerza/puente-gluteo.mp4',
     'Lagartijas': 'media/fuerza/lagartijas.mp4',
     'Pájaros con mancuernas': 'media/fuerza/pajaros.mp4',
-    'Paseo del granjero a una mano': 'media/fuerza/paseo-granjero.mp4'
+    'Paseo del granjero a una mano': 'media/fuerza/paseo-granjero.mp4',
+    // Rutina de Yari (gimnasio). Mismo atleta que la serie original; 'Dead bug' reusa el de Josué.
+    'Dead bug': 'media/fuerza/dead-bug.mp4',
+    'Hip thrust con barra': 'media/fuerza/hip-thrust.mp4',
+    'Abducción de cadera en máquina': 'media/fuerza/abduccion.mp4',
+    'Patada de glúteo en polea': 'media/fuerza/patada-polea.mp4',
+    'Jalón al pecho': 'media/fuerza/jalon.mp4',
+    'Remo sentado en polea': 'media/fuerza/remo-polea.mp4',
+    'Press de pecho en máquina': 'media/fuerza/press-pecho-maquina.mp4',
+    'Elevaciones laterales': 'media/fuerza/elevaciones-laterales.mp4',
+    'Prensa de piernas, pies altos': 'media/fuerza/prensa.mp4',
+    'Sentadilla búlgara con mancuernas': 'media/fuerza/bulgara.mp4',
+    'Curl femoral en máquina': 'media/fuerza/curl-femoral.mp4',
+    'Subida al cajón con mancuernas': 'media/fuerza/subida-cajon.mp4',
+    'Hiperextensión para glúteo': 'media/fuerza/hiperextension.mp4'
   },
   // Week 6 (key 5, uppercut) left out on purpose: both generations dropped the hand before punching.
   boxeo: {

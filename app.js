@@ -1,6 +1,18 @@
 {
 // ───────── Base ─────────
-const START = new Date(2027, 0, 4);
+const PERFIL = window.BITACORA_PLAN.id, START = window.BITACORA_PLAN.START;
+// Cada perfil guarda en sus propias llaves del teléfono (Josué conserva las originales).
+const PK = PERFIL === 'josue' ? '' : '-' + PERFIL;
+// Lo que cambia por persona fuera del horario: unidad de peso, desayuno en Mesa, contexto para el coach.
+// Este código es público (GitHub Pages): aquí no van edad, estatura, peso ni metas en cifras; eso vive en privado/.
+const PX = {
+  josue: { peso: 'lb', desayuno: 'Desayuno de las 5:15 · muffins de huevo del domingo',
+    objetivos: 'boxeo desde cero (técnica), fuerza con mancuernas 2 veces por semana, inglés intermedio-avanzado, análisis de datos y finanzas con IA, y perder grasa con comida saciante y alta en proteína',
+    vida: 'Trabajo físicamente pesado de 7 a 5, se levanta a las 5:15 y duerme a las 10. Entre semana: podcast de noticias en inglés de ida, podcast TOEFL de regreso, baño y descanso, cocina a las 6:35, bloque principal a las 7:20, cena a las 8:35 e inglés en cama a las 9:15.' },
+  yari: { peso: 'kg', desayuno: 'Tu día: desayuno con proteína a las 8:00, comida con proteína a la 1:00 y la cena con Josué en tu porción',
+    objetivos: 'bajar grasa sin perder músculo, a un ritmo lento (0.25–0.35 kg por semana), fuerza en gimnasio con enfoque en glúteo y pierna 4 días por semana, y comer unos 90 g de proteína al día repartidos en tres comidas',
+    vida: 'Mujer. Trabajo ligeramente físico de 9 a 6; se levanta a las 8 y duerme a las 11. Gimnasio lunes, martes y jueves a las 6:20 pm y sábado a las 9:15; cena con Josué a las 8:35. Su disposición al cambio es baja: pocos cambios y fáciles.' }
+}[PERFIL];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hm = (h) => { h = ((h % 24) + 24) % 24; const H = Math.floor(h), M = Math.round((h - H) * 60); return (H % 12 === 0 ? 12 : H % 12) + ':' + String(M).padStart(2, '0'); };
@@ -30,7 +42,7 @@ const S = { days: {}, perfil: { pesos: [] }, db: null, perfilRef: null, dias: nu
 const blank = () => ({ done: {}, sleep: 0, ses: {}, comida: null });
 const getDay = (k) => (S.days[k] = Object.assign(blank(), S.days[k] || {}));
 const noSel = (k, v) => (k === '_sel' ? undefined : v);
-function saveLocal() { try { localStorage.setItem('bitacora-v2', JSON.stringify({ days: S.days, perfil: S.perfil }, noSel)); return true; } catch (e) { return false; } }
+function saveLocal() { try { localStorage.setItem('bitacora-v2' + PK, JSON.stringify({ days: S.days, perfil: S.perfil }, noSel)); return true; } catch (e) { return false; } }
 function note(t) { $('saveNote').textContent = t; }
 function saveDay(k) {
   const ok = saveLocal();
@@ -50,17 +62,17 @@ function savePerfil() {
 function loadLocal() {
   let raw = null;
   try {
-    raw = localStorage.getItem('bitacora-v2');
+    raw = localStorage.getItem('bitacora-v2' + PK);
     const v = JSON.parse(raw || 'null');
     if (v) { S.days = v.days || {}; S.perfil = Object.assign({ pesos: [] }, v.perfil || {}); }
   } catch (e) {
     // No se pudo leer: se aparta una copia antes de que el siguiente guardado la pise.
-    try { localStorage.setItem('bitacora-v2-danado-' + Date.now(), raw || ''); } catch (e2) {}
+    try { localStorage.setItem('bitacora-v2' + PK + '-danado-' + Date.now(), raw || ''); } catch (e2) {}
     setTimeout(() => note('Tus registros guardados no se pudieron leer. Se apartó una copia; restaura tu último respaldo en Avance.'), 800);
   }
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i), m = k && k.match(/^bitacora-(\d{4}-\d\d-\d\d)$/);
-    if (m && !S.days[m[1]]) { try { S.days[m[1]] = Object.assign(blank(), JSON.parse(localStorage.getItem(k))); } catch (e) {} }
+    if (m && !PK && !S.days[m[1]]) { try { S.days[m[1]] = Object.assign(blank(), JSON.parse(localStorage.getItem(k))); } catch (e) {} }
   }
 }
 async function connect() {
@@ -138,7 +150,7 @@ function renderHoy() {
     sub = b.sub + '.';
     // Los bloques sin registro (baño, descanso, comida del sábado) solo se muestran: no se marcan.
     btn = b.act ? `<a class="btn" href="${actHref(b)}">${b.act === 'mesa' ? 'Ver el menú' : b.act === 'coach' ? 'Abrir al coach' : (resumable(b.id) ? 'Seguir sesión' : 'Empezar sesión')} →</a>` : b.track && focus.now ? `<button class="btn" type="button" data-toggle="${b.id}">Marcar como hecho ✓</button>` : '';
-  } else { big = '✓'; unit = 'día terminado'; frac = 1; when = 'Listo por hoy'; readout = 'buenas noches'; head = 'Terminaste el día. A dormir a las <em>10.</em>'; sub = 'Mañana se escribe otra página.'; }
+  } else { big = '✓'; unit = 'día terminado'; frac = 1; when = 'Listo por hoy'; readout = 'buenas noches'; const zz = plan.find((x) => x.kind === 'sueno'); head = `Terminaste el día. A dormir a las <em>${zz ? hm(zz.s).replace(':00', '') : '10'}.</em>`; sub = 'Mañana se escribe otra página.'; }
   const fi = focus ? plan.indexOf(focus.b) : -1;
   const after = fi < 0 ? [] : plan.slice(fi + 1).filter((b) => b.kind !== 'sueno').slice(0, showSleep ? 2 : 3);
   $('view').innerHTML = `
@@ -176,11 +188,11 @@ function buildSession(b, d) {
       { name: 'Core', min: 5, body: `<ul class="cues"><li>Plancha 40 s</li><li>Dead bug 12 por lado</li><li>Plancha lateral 30 s por lado</li></ul>` },
       { name: 'Estirar', min: 5, body: `<p class="prose serif">Hombros, pecho, cadera y pantorrillas, 30 segundos cada uno, respirando lento.</p>` }] };
   }
-  if (b.act === 'fuerte' || b.act === 'ligera') {
+  if (FUERZA[b.act]) {
     const list = FUERZA[b.act], prev = lastSets(b.act, d);
-    return { type: b.act, title: b.act === 'fuerte' ? 'Fuerza fuerte' : 'Fuerza ligera', subtitle: `Semana ${w} · ${w % 4 === 0 ? 'semana suave: baja un poco el peso' : 'progresión doble'}`, entreno: true, sets: {}, prev, list, parts: [
-      { name: 'Calentamiento', min: b.act === 'fuerte' ? 10 : 8, body: `<p class="prose serif">Cinco minutos de movilidad y luego una serie ligera de cada ejercicio, sin cansarte.</p>` },
-      { name: 'Ejercicios', min: b.act === 'fuerte' ? 55 : 32, strength: true, body: Object.keys(MEDIA_FUERZA).length ? '<p class="sub serif">Toca un video para verlo grande.</p>' : '' },
+    return { type: b.act, title: b.title, subtitle: `Semana ${w} · ${w % 4 === 0 ? 'semana suave: baja un poco el peso' : 'progresión doble'}`, entreno: true, sets: {}, prev, list, parts: [
+      { name: 'Calentamiento', min: b.act === 'fuerte' ? 10 : 8, body: b.act === 'fuerte' || b.act === 'ligera' ? `<p class="prose serif">Cinco minutos de movilidad y luego una serie ligera de cada ejercicio, sin cansarte.</p>` : `<p class="prose serif">Cinco minutos de bicicleta o caminadora, 10 sentadillas sin peso y 10 puentes de glúteo. Luego una serie ligera del primer ejercicio.</p>` },
+      { name: 'Ejercicios', min: b.act === 'fuerte' ? 55 : b.act === 'ligera' ? 32 : 47, strength: true, body: Object.keys(MEDIA_FUERZA).length ? '<p class="sub serif">Toca un video para verlo grande.</p>' : '' },
       { name: 'Estirar', min: 5, body: `<p class="prose serif">Cadera, isquios, pecho y espalda, 30 segundos cada uno.</p>` }] };
   }
   if (b.act === 'datos') {
@@ -205,7 +217,7 @@ const MEDIA_FUERZA = (window.MEDIA && window.MEDIA.fuerza) || {}, MEDIA_BOXEO = 
 const clipHTML = (src, label, thumb) => (src ? `<video class="clip${thumb ? ' mini' : ''}"${thumb ? ' role="button" tabindex="0" title="Toca para agrandar"' : ''} src="${esc(src)}" width="340" height="340" muted loop playsinline autoplay preload="metadata" onerror="this.hidden=true" aria-label="${esc(label)}"></video>` : '');
 const elapsed = () => (sess.acc + (sess.runStart ? Date.now() - sess.runStart : 0)) / 1000;
 // La sesión en curso se guarda en el teléfono a cada toque: si iOS cierra la app, se recupera al volver.
-const SESS_KEY = 'bitacora-sesion';
+const SESS_KEY = 'bitacora-sesion' + PK;
 function persistSess() { if (!sess) return; sess.savedAt = Date.now(); try { localStorage.setItem(SESS_KEY, JSON.stringify(sess)); } catch (e) {} }
 function dropSess() { try { localStorage.removeItem(SESS_KEY); } catch (e) {} }
 function loadSess() { try { return JSON.parse(localStorage.getItem(SESS_KEY) || 'null'); } catch (e) { return null; } }
@@ -361,7 +373,7 @@ function renderMesa() {
     <div class="actions" style="margin-top:var(--s2)"><button class="btn wide ${c && c.ok === true ? '' : 'ghost'}" type="button" data-food="ok">Seguí el menú</button><button class="btn wide ${c && c.ok === false ? 'accent' : 'ghost'}" type="button" data-food="off">Me salí</button></div>
     ${c && c.ok === false ? `<label class="sr" for="foodNote">Qué comiste</label><input class="field" id="foodNote" placeholder="¿Qué comiste? Una línea basta" value="${esc(c.nota || '')}">` : ''}
     <p class="label">El plato</p><div class="plate">${plate}<div><span><span style="color:var(--slate)">●</span> Mitad verdura</span><span><span style="color:var(--accent)">●</span> Un cuarto proteína, tu palma</span><span><span style="color:var(--ochre)">●</span> Un cuarto leguminosa o arroz</span></div></div>
-    <p class="count" style="margin-top:var(--s2)">Desayuno de las 5:15 · muffins de huevo del domingo</p>
+    <p class="count" style="margin-top:var(--s2)">${esc(PX.desayuno)}</p>
     <p class="label">El menú de dos semanas</p>
     ${MENU.map((x, i) => `<details class="recipe"><summary class="menu-row"><b class="serif">${esc(R(x[0]).name.split(' con ')[0])} + ${esc(R(x[1]).name.split(' con ')[0].toLowerCase())}</b><small>S${i < 5 ? 1 : 2} · ${DAYS[(i % 5) + 1]}</small></summary>${recipeHTML(x[0], true)}${recipeHTML(x[1], true)}</details>`).join('')}
     <p class="label">Todo el recetario</p>
@@ -375,10 +387,10 @@ const compraCycle = (d) => Math.floor(Math.floor((progDay(d) + 1) / 7) / 2);
 let compraOpen = false;
 function compraState(d) {
   const c = compraCycle(d);
-  try { const v = JSON.parse(localStorage.getItem('bitacora-compra') || 'null'); if (v && v.cycle === c && v.checked) return v; } catch (e) {}
+  try { const v = JSON.parse(localStorage.getItem('bitacora-compra' + PK) || 'null'); if (v && v.cycle === c && v.checked) return v; } catch (e) {}
   return { cycle: c, checked: {} };
 }
-function compraSave(v) { try { localStorage.setItem('bitacora-compra', JSON.stringify(v)); } catch (e) {} }
+function compraSave(v) { try { localStorage.setItem('bitacora-compra' + PK, JSON.stringify(v)); } catch (e) {} }
 function compraCount(v) { const total = COMPRA.secciones.reduce((a, x) => a + x[1].length, 0); return `${Object.keys(v.checked).filter((k) => v.checked[k]).length} de ${total} en el carrito`; }
 function compraHTML(d) {
   if (!window.COMPRA) return '';
@@ -394,14 +406,14 @@ function compraHTML(d) {
 const PLAN_TOTAL = { boxeo: 24, fuerza: 24, ingles: 48, datos: 36 };
 function renderAvance() {
   const today = midnight(new Date()), pd = progDay(today);
-  const counts = { boxeo: 0, fuerza: 0, ingles: 0, datos: 0 };
+  const counts = { boxeo: 0, fuerza: 0, ingles: 0, datos: 0, comida: 0 };
   Object.keys(S.days).forEach((k) => {
     const d = fromKey(k); if (d < START) return;
     const day = S.days[k], plan = dayPlan(d);
     plan.forEach((b) => { if (!day.done || !day.done[b.id]) return;
-      if (b.act === 'boxeo') counts.boxeo++; else if (b.act === 'fuerte' || b.act === 'ligera') counts.fuerza++; else if (b.act === 'datos') counts.datos++; else if (b.act === 'diario' || b.act === 'lectura') counts.ingles++; });
+      if (b.act === 'boxeo') counts.boxeo++; else if (FUERZA[b.act]) counts.fuerza++; else if (b.kind === 'comida' && b.track) counts.comida++; else if (b.act === 'datos') counts.datos++; else if (b.act === 'diario' || b.act === 'lectura') counts.ingles++; });
   });
-  const skills = [['Boxeo', 'var(--accent)', counts.boxeo / PLAN_TOTAL.boxeo, 66], ['Fuerza', 'var(--ink)', counts.fuerza / PLAN_TOTAL.fuerza, 53], ['Inglés', 'var(--slate)', counts.ingles / PLAN_TOTAL.ingles, 40], ['Datos', 'var(--olive)', counts.datos / PLAN_TOTAL.datos, 27]];
+  const skills = PERFIL === 'yari' ? [['Gimnasio', 'var(--accent)', counts.fuerza / 48, 66], ['Comidas con proteína', 'var(--ochre)', counts.comida / 168, 53]] : [['Boxeo', 'var(--accent)', counts.boxeo / PLAN_TOTAL.boxeo, 66], ['Fuerza', 'var(--ink)', counts.fuerza / PLAN_TOTAL.fuerza, 53], ['Inglés', 'var(--slate)', counts.ingles / PLAN_TOTAL.ingles, 40], ['Datos', 'var(--olive)', counts.datos / PLAN_TOTAL.datos, 27]];
   const rings = skills.map(([, col, p, r]) => { const c = 2 * Math.PI * r; return `<circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="75" cy="75" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-dasharray="${f1(c * Math.min(1, p))} ${f1(c)}" transform="rotate(-90 75 75)"/>`; }).join('');
   const grid = Array.from({ length: 84 }, (_, i) => { const col = i % 12, row = Math.floor(i / 12), n = col * 7 + row, d = addDays(START, n); let cls = ''; if (d <= today) { const r = ratio(d); cls = r >= 1 ? 'c' : r > 0 ? 'p' : d < today ? 'n' : ''; } if (+d === +today) cls += ' h'; return `<span class="${cls}" title="${d.getDate()} ${MONTHS[d.getMonth()]}"></span>`; }).join('');
   const pesos = (S.perfil.pesos || []).filter((p) => p.peso).sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
@@ -410,8 +422,8 @@ function renderAvance() {
     const vals = pesos.map((p) => +p.peso), mn = Math.min(...vals), mx = Math.max(...vals), sp = mx - mn || 1, W = 300, H = 70;
     const pts = vals.map((v, i) => `${f1(10 + i * (W - 20) / (vals.length - 1))},${f1(10 + (mx - v) / sp * (H - 20))}`).join(' ');
     const diff = vals[vals.length - 1] - vals[0];
-    pesoHTML = `<p class="big-line">${diff <= 0 ? '−' : '+'}${Math.abs(diff).toFixed(1)} lb desde el primer registro</p><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Peso semanal"><polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${pts.split(' ').pop().split(',')[0]}" cy="${pts.split(' ').pop().split(',')[1]}" r="4" fill="var(--accent)"/></svg>`;
-  } else if (pesos.length === 1) pesoHTML = `<p class="big-line">Primer registro: ${esc(pesos[0].peso)} lb. La línea aparece con el segundo.</p>`;
+    pesoHTML = `<p class="big-line">${diff <= 0 ? '−' : '+'}${Math.abs(diff).toFixed(1)} ${PX.peso} desde el primer registro</p><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Peso semanal"><polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${pts.split(' ').pop().split(',')[0]}" cy="${pts.split(' ').pop().split(',')[1]}" r="4" fill="var(--accent)"/></svg>`;
+  } else if (pesos.length === 1) pesoHTML = `<p class="big-line">Primer registro: ${esc(pesos[0].peso)} ${PX.peso}. La línea aparece con el segundo.</p>`;
   const last7 = Array.from({ length: 7 }, (_, i) => S.days[key(addDays(today, -i))]).filter((d) => d && d.sleep);
   const sleepAvg = last7.length ? (last7.reduce((a, d) => a + d.sleep, 0) / last7.length).toFixed(1) : null;
   $('view').innerHTML = `
@@ -435,7 +447,7 @@ function renderAvance() {
 // Cada día lleva la marca de tiempo del servidor: si el servidor tiene algo más nuevo, se combinan sin perder nada.
 // En la computadora (localhost) se puede apuntar a un servidor de prueba con localStorage 'bitacora-nube-url'.
 const NUBE_URL = (location.hostname === 'localhost' && localStorage.getItem('bitacora-nube-url')) || 'https://bitacora.projectjcc.workers.dev';
-const NUBE_KEY = 'bitacora-nube';
+const NUBE_KEY = 'bitacora-nube' + PK;
 let nube = (() => { try { return JSON.parse(localStorage.getItem(NUBE_KEY) || 'null'); } catch (e) { return null; } })();
 const nubeOn = () => !!(nube && nube.key);
 function nubeSave() { try { localStorage.setItem(NUBE_KEY, JSON.stringify(nube)); } catch (e) {} }
@@ -567,14 +579,14 @@ function weekSummary() {
     const ses = Object.values(day.ses || {}).map((s) => `${s.type}${s.effort ? ' esfuerzo ' + s.effort : ''}`).join(', ');
     lines.push(`${DAYS[d.getDay()]} ${d.getDate()}: hecho [${hechos.join(', ')}]; pendiente [${faltan.join(', ')}]; sueño ${day.sleep || 's/d'}/5; ${ses ? 'sesiones: ' + ses + '; ' : ''}cierre: ${day.cierre ? (day.cierre.igual ? 'todo según el plan' : [...day.cierre.cambios, day.cierre.nota].filter(Boolean).join(', ')) : 's/d'}; comida: ${day.comida ? (day.comida.ok ? 'siguió el menú' : 'se salió' + (day.comida.nota ? ' (' + day.comida.nota + ')' : '')) : 's/d'}`);
   }
-  const pesos = (S.perfil.pesos || []).slice(-4).map((p) => `${p.fecha}: ${p.peso || '—'} lb, cintura ${p.cintura || '—'} cm`).join('; ');
-  return `Programa de 12 semanas que empieza el 4 de enero de 2027 (${progDay(today) < 1 ? `hoy es ensayo: faltan ${1 - progDay(today)} días para el arranque` : progDay(today) > 84 ? 'el programa ya terminó' : `hoy es día ${progDay(today)}, semana ${progWeek(today)}`}). Objetivos: boxeo desde cero (técnica), fuerza con mancuernas 2 veces por semana, inglés intermedio-avanzado, análisis de datos y finanzas con IA, y perder grasa con comida saciante y alta en proteína. Trabajo físicamente pesado de 7 a 5, se levanta a las 5:15 y duerme a las 10. Entre semana: podcast de noticias en inglés de ida, podcast TOEFL de regreso, baño y descanso, cocina a las 6:35, bloque principal a las 7:20, cena a las 8:35 e inglés en cama a las 9:15.\nÚltimos 7 días:\n${lines.join('\n')}\nMedidas recientes: ${pesos || 'sin registros'}.`;
+  const pesos = (S.perfil.pesos || []).slice(-4).map((p) => `${p.fecha}: ${p.peso || '—'} ${PX.peso}, cintura ${p.cintura || '—'} cm`).join('; ');
+  return `Programa de 12 semanas que empieza el ${START.getDate()} de ${MONTHS[START.getMonth()]} de ${START.getFullYear()} (${progDay(today) < 1 ? `hoy es ensayo: faltan ${1 - progDay(today)} días para el arranque` : progDay(today) > 84 ? 'el programa ya terminó' : `hoy es día ${progDay(today)}, semana ${progWeek(today)}`}). Objetivos: ${PX.objetivos}. ${PX.vida}\nÚltimos 7 días:\n${lines.join('\n')}\nMedidas recientes: ${pesos || 'sin registros'}.`;
 }
 function renderCoach() {
   const today = new Date(), k = key(today), last = (S.perfil.pesos || []).find((p) => p.fecha === k) || {};
   $('view').innerHTML = `
     <h1 class="serif">${S.chatMode === 'ingles' ? 'Let’s talk, <em>in English.</em>' : today.getDay() === 0 ? 'Domingo de <em>revisión.</em>' : 'Tu coach, <em>cuando lo necesites.</em>'}</h1>
-    <div class="pair"><div><label for="peso">Peso en ayunas</label><input class="field" id="peso" inputmode="decimal" placeholder="— lb" value="${esc(last.peso || '')}"></div><div><label for="cintura">Cintura</label><input class="field" id="cintura" inputmode="decimal" placeholder="— cm" value="${esc(last.cintura || '')}"></div></div>
+    <div class="pair"><div><label for="peso">Peso en ayunas</label><input class="field" id="peso" inputmode="decimal" placeholder="— ${PX.peso}" value="${esc(last.peso || '')}"></div><div><label for="cintura">Cintura</label><input class="field" id="cintura" inputmode="decimal" placeholder="— cm" value="${esc(last.cintura || '')}"></div></div>
     <div class="actions"><button class="btn ghost" type="button" data-act="medidas">Guardar medidas</button></div>
     <div class="chips"><button type="button" data-chip="resumen">Resumen de la semana</button><button type="button" data-chip="ajustes">¿Qué ajusto?</button><button type="button" data-chip="ingles" aria-pressed="${S.chatMode === 'ingles'}">${S.chatMode === 'ingles' ? 'Volver al español' : 'Practicar inglés'}</button></div>
     <div class="msgs" id="msgs" aria-live="polite">${S.chat.map((m) => m.role === 'user' ? `<div class="msg me">${esc(m.content)}</div>` : `<div class="msg"><span class="who">Coach</span><p class="serif">${esc(m.content)}</p></div>`).join('')}</div>
@@ -600,7 +612,7 @@ async function coachSend(text, hidden) {
 
 // ───────── Preguntas del día (hojas emergentes) ─────────
 // «Ahora no» se recuerda en el teléfono por fecha (sobrevive a que iOS cierre la app); se limpian las de hace más de 3 días.
-const OMIT = 'bitacora-omitir';
+const OMIT = 'bitacora-omitir' + PK;
 const omitted = () => { try { return JSON.parse(localStorage.getItem(OMIT) || '{}') || {}; } catch (e) { return {}; } };
 const dismissed = (id) => !!omitted()[id];
 const dismiss = (id) => {

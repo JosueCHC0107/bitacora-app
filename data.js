@@ -19,6 +19,14 @@ window.FUERZA = {
  fuerte: [['Sentadilla goblet', 4, '8–10'], ['Peso muerto rumano con mancuernas', 4, '8–10'], ['Remo a una mano con mancuerna', 4, '8–10'], ['Press de pecho en el piso con mancuernas', 4, '8–12'], ['Press de hombro con mancuernas', 3, '8–10'], ['Core: plancha y dead bug', 3, '30–40 s']],
  ligera: [['Zancadas con mancuernas', 3, '12'], ['Puente de glúteo con mancuerna', 3, '12–15'], ['Lagartijas', 3, '12'], ['Pájaros con mancuernas', 3, '15'], ['Paseo del granjero a una mano', 3, '30 m por lado']]
 };
+
+// Rutinas de Yari (gimnasio, enfoque glúteo). Los nombres coinciden con MEDIA.fuerza para mostrar el video.
+Object.assign(window.FUERZA, {
+  gluteoA: [['Hip thrust con barra', 4, '8–12'], ['Sentadilla goblet', 3, '10'], ['Peso muerto rumano con mancuernas', 3, '10'], ['Abducción de cadera en máquina', 3, '15–20'], ['Patada de glúteo en polea', 3, '12 por lado'], ['Plancha', 3, '30 s']],
+  torso: [['Jalón al pecho', 3, '10–12'], ['Remo sentado en polea', 3, '10–12'], ['Press de pecho en máquina', 3, '10–12'], ['Press de hombro con mancuernas', 3, '10'], ['Elevaciones laterales', 2, '12–15'], ['Dead bug', 3, '8 por lado']],
+  gluteoB: [['Prensa de piernas, pies altos', 4, '10–12'], ['Sentadilla búlgara con mancuernas', 3, '8–10 por lado'], ['Curl femoral en máquina', 3, '12'], ['Subida al cajón con mancuernas', 3, '10 por lado'], ['Hiperextensión para glúteo', 3, '12–15 · sube solo hasta quedar en línea con las piernas'], ['Plancha lateral', 2, '20–30 s por lado']],
+  completo: [['Hip thrust con barra', 3, '10'], ['Sentadilla goblet', 3, '10'], ['Remo a una mano con mancuerna', 3, '10 por lado'], ['Lagartijas', 3, '8–12 (manos en un banco si cuesta)'], ['Zancadas con mancuernas', 2, '10 por lado'], ['Plancha', 3, '30 s']]
+});
 window.DATOS = [
  ['Estadística descriptiva', 'Media, mediana, dispersión y por qué el promedio engaña.', 'Pide a Claude las ventas por segmento de Inditex y compara con tu Excel.'],
  ['Distribuciones y valores atípicos', 'Normal, sesgada y colas largas; qué hacer con un dato raro.', 'Busca los atípicos en los márgenes por país.'],

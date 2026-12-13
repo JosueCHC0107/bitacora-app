@@ -3,8 +3,8 @@
 // Las fotos (media/recetas) no se precargan: se guardan solas la primera vez que se ven.
 // Los videos (.mp4) van directo a la red: Safari los pide por partes y esas respuestas no se pueden guardar.
 // Sin señal, el video no aparece y el resto de la sesión funciona igual.
-const VERSION = 'bitacora-2026-12-13j';
-const FILES = ['./', './index.html', './app.js', './data.js', './plan.js', './media/media.js', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
+const VERSION = 'bitacora-2026-12-13k';
+const FILES = ['./', './index.html', './app.js', './data.js', './plan.js', './media/media.js', './manifest.webmanifest', './manifest-yari.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
