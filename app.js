@@ -98,36 +98,13 @@ async function ask(messages, onText) {
 }
 function askError(e) { return e && e.code === 'rate_limited' ? 'Claude está ocupado. Intenta en un minuto.' : e && e.code === 'not_granted' ? 'El coach todavía no está conectado en esta versión. Lo demás funciona y se guarda en el teléfono.' : 'No se pudo consultar a Claude. Intenta de nuevo.'; }
 
-// ───────── Reloj ─────────
-const pt = (C, hr, r) => { const a = hr / 24 * 2 * Math.PI - Math.PI / 2; return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
+// ───────── Anillo de Hoy ─────────
 const f1 = (n) => n.toFixed(1);
-function arcPath(C, s, e, r) { let span = e - s; if (span <= 0) span += 24; const [x1, y1] = pt(C, s, r), [x2, y2] = pt(C, s + span, r); return `M${f1(x1)} ${f1(y1)} A${r} ${r} 0 ${span > 12 ? 1 : 0} 1 ${f1(x2)} ${f1(y2)}`; }
-const HATCH = '<defs><pattern id="rayado" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="var(--hatch)"/><line x1="0" y1="0" x2="0" y2="4" stroke="var(--soft)" stroke-width="1.1"/></pattern></defs>';
-// Reloj de 24 h a tinta: aro y marcas en tinta, bloques sobre una pista; el bloque en foco va en naranja y más grueso,
-// el sueño es una línea fina, el cuidado personal (baño, descanso) va gris y delgado, el trabajo rayado.
-// Diseño limpio al estilo Claude: pista suave con bloques de puntas redondas, cifras serif fuera del aro,
-// un arco interior fino que muestra cuánto del día ya pasó y un punto naranja en la hora actual.
-function dialSVG(plan, h, focusId, done) {
-  const C = 100, R = 72, TAU = 2 * Math.PI;
-  let s = HATCH + `<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="var(--line)" stroke-width="10" opacity=".55"/>`;
-  for (let i = 0; i < 24; i++) { if (i % 6 === 0) continue; const [x, y] = pt(C, i, 90); s += `<circle cx="${f1(x)}" cy="${f1(y)}" r=".9" fill="var(--soft)" opacity=".7"/>`; }
-  [[0, '0'], [6, '6'], [12, '12'], [18, '18']].forEach(([hr, t]) => { const [x, y] = pt(C, hr, 91); s += `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" dominant-baseline="central" font-size="14" fill="var(--soft)" style="font-family:var(--serif);font-variant-numeric:lining-nums">${t}</text>`; });
-  // Lo que ya pasó del día: un arco fino por dentro de la pista.
-  if (h != null && h > 0.05) s += `<path d="${arcPath(C, 0, h, 58)}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round" opacity=".28"/>`;
-  const width = { sueno: 4, cuidado: 5, trabajo: 10 }, order = (b) => (b.id === focusId ? 2 : b.kind === 'cuidado' ? 1 : 0);
-  for (const b of [...plan].sort((x, y) => order(x) - order(y))) {
-    let span = b.e - b.s; if (span <= 0) span += 24;
-    const isF = b.id === focusId, w = isF ? 16 : width[b.kind] || 10;
-    const len = span / 24 * TAU * R, round = len > w + 4;
-    // Con puntas redondas se recorta medio grosor de cada lado para que los bloques no se encimen.
-    const trim = Math.min(span * 0.3, ((round ? w / 2 : 0) + 1.4) / R * 24 / TAU);
-    const col = isF ? 'var(--accent)' : KINDS[b.kind][1];
-    const op = done[b.id] ? 0.3 : b.kind === 'cuidado' ? 0.7 : b.kind === 'entreno' && !isF ? 0.6 : 1;
-    s += `<path d="${arcPath(C, b.s + trim, b.s + span - trim, R)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="${round ? 'round' : 'butt'}" opacity="${op}"/>`;
-  }
-  // Hora actual: una marca corta de tinta que cruza la pista y un punto naranja con borde de papel.
-  if (h != null) { const [ax, ay] = pt(C, h, 61), [bx, by] = pt(C, h, 83); s += `<line x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(bx)}" y2="${f1(by)}" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/><circle cx="${f1(bx)}" cy="${f1(by)}" r="4.2" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>`; }
-  return s;
+// Anillo de Hoy: el aro grueso naranja es lo que ya pasó del bloque en curso; el aro fino de afuera, los bloques cumplidos del día.
+function ringSVG(frac, dayFrac) {
+  const C = 100, R = 76, R2 = 93, L = 2 * Math.PI * R, L2 = 2 * Math.PI * R2;
+  const arc = (r, len, total, col, w) => (len > 0.5 ? `<circle class="grow" cx="${C}" cy="${C}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${f1(len)} ${f1(total)}" style="--len:${f1(len)};--tot:${f1(total)}"/>` : '');
+  return `<g transform="rotate(-90 ${C} ${C})"><circle cx="${C}" cy="${C}" r="${R2}" fill="none" stroke="var(--line)" stroke-width="3"/>${arc(R2, L2 * Math.min(1, dayFrac), L2, 'var(--ink)', 3)}<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="var(--line)" stroke-width="14"/>${frac > 0 ? arc(R, L * Math.min(1, Math.max(0.03, frac)), L, 'var(--accent)', 14) : ''}</g>`;
 }
 function legendHTML(plan) {
   return [...new Set(plan.map((b) => b.kind))].map((k) => `<span><i style="background:${k === 'trabajo' ? 'repeating-linear-gradient(45deg,var(--soft) 0 1.4px,var(--hatch) 1.4px 4px)' : KINDS[k][1]}"></i>${KINDS[k][0]}</span>`).join('');
@@ -139,7 +116,7 @@ const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 14 14" aria-
 
 // ───────── Hoy ─────────
 // Primera pantalla: reloj y frase lado a lado, la acción, y solo lo que sigue. El día completo se abre aparte.
-let hoyAll = false;
+let hoyAll = false, hoyDrawn = false;
 function renderHoy() {
   const now = new Date(), k = key(now), day = getDay(k), plan = dayPlan(now), h = now.getHours() + now.getMinutes() / 60;
   const cands = plan.filter((b) => b.kind !== 'sueno' && b.kind !== 'trabajo');
@@ -148,29 +125,33 @@ function renderHoy() {
   const focus = cur ? { b: cur, now: true } : next ? { b: next, now: false } : null;
   const tr = tracked(plan), n = tr.filter((b) => day.done[b.id]).length;
   const showSleep = !day.sleep && dismissed('sleep-' + k);
-  let head, sub, when, readout, btn = '';
+  let head, sub, when, readout, btn = '', big = '', unit = '', frac = 0;
   if (focus) {
     const b = focus.b, mins = Math.round((b.s - h) * 60);
     when = focus.now ? 'Ahora' : 'Lo que sigue';
     readout = focus.now ? `quedan ${minsTxt(Math.max(1, Math.round(((b.e - h + 24) % 24) * 60)))}` : `en ${minsTxt(mins)}`;
+    const left = focus.now ? Math.max(1, Math.round(((b.e - h + 24) % 24) * 60)) : Math.max(1, mins), what = esc(b.title.charAt(0).toLowerCase() + b.title.slice(1));
+    big = left < 60 ? String(left) : Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    unit = (left < 60 ? 'min' : 'h') + (focus.now ? ' de ' : ' para ') + what;
+    const span = ((b.e - b.s) + 24) % 24 || 24; frac = focus.now ? (((h - b.s) + 24) % 24) / span : 0;
     head = (focus.now ? 'Ahora toca ' : 'Hoy toca ') + esc(b.title.charAt(0).toLowerCase() + b.title.slice(1)) + (focus.now ? '.' : ` a las <em>${hm(b.s)}</em>${b.s >= 12 && h < 12 ? ' de la tarde' : ''}.`);
     sub = b.sub + '.';
     // Los bloques sin registro (baño, descanso, comida del sábado) solo se muestran: no se marcan.
     btn = b.act ? `<a class="btn" href="${actHref(b)}">${b.act === 'mesa' ? 'Ver el menú' : b.act === 'coach' ? 'Abrir al coach' : (resumable(b.id) ? 'Seguir sesión' : 'Empezar sesión')} →</a>` : b.track && focus.now ? `<button class="btn" type="button" data-toggle="${b.id}">Marcar como hecho ✓</button>` : '';
-  } else { when = 'Listo por hoy'; readout = 'buenas noches'; head = 'Terminaste el día. A dormir a las <em>10.</em>'; sub = 'Mañana se escribe otra página.'; }
+  } else { big = '✓'; unit = 'día terminado'; frac = 1; when = 'Listo por hoy'; readout = 'buenas noches'; head = 'Terminaste el día. A dormir a las <em>10.</em>'; sub = 'Mañana se escribe otra página.'; }
   const fi = focus ? plan.indexOf(focus.b) : -1;
   const after = fi < 0 ? [] : plan.slice(fi + 1).filter((b) => b.kind !== 'sueno').slice(0, showSleep ? 2 : 3);
   $('view').innerHTML = `
     <div class="hero">
-      <div class="dial"><svg viewBox="0 0 200 200" role="img" aria-label="Tu día en un reloj de 24 horas; son las ${hm(h)}">${dialSVG(plan, h, focus && focus.b.id, day.done)}</svg>
-        <div class="center" aria-hidden="true"><span class="clock">${hm(h)}</span><span class="in">${esc(readout)}</span></div></div>
+      <div class="dial${hoyDrawn ? '' : ' first'}"><svg viewBox="0 0 200 200" role="img" aria-label="${esc(focus ? (focus.now ? 'Ahora: ' : 'Sigue: ') + focus.b.title + ', ' + readout : 'Día terminado')}; ${n} de ${tr.length} bloques cumplidos">${ringSVG(frac, tr.length ? n / tr.length : 0)}</svg>
+        <div class="center" aria-hidden="true"><span class="num">${big}</span><span class="unit">${unit}</span><span class="now">${hm(h)}</span></div></div>
       <div><span class="when">${esc(when)}</span><h1>${head}</h1><p class="sub serif">${esc(sub)}</p></div>
     </div>
     <div class="actions">${btn}<span class="count">${n} de ${tr.length} bloques<br>cumplidos hoy</span></div>
     ${showSleep ? `<div class="card sleep"><p class="serif">¿Cómo dormiste?</p><div class="scale" role="group" aria-label="Calidad del sueño del 1 al 5">${[1, 2, 3, 4, 5].map((v) => `<button type="button" data-sleep="${v}" aria-pressed="${day.sleep === v}">${v}</button>`).join('')}</div></div>` : ''}
     ${after.length ? `<p class="label">Después</p>${after.map((b) => rowHTML(b, day, false)).join('')}` : ''}
     <button type="button" class="more" data-act="hoy-all" aria-expanded="${hoyAll}">${hoyAll ? 'Ocultar el día completo' : `Ver el día completo · ${plan.length} bloques`}${CHEV}</button>
-    ${hoyAll ? `<div class="legend">${legendHTML(plan)}</div><div style="margin-top:var(--s2)">${plan.map((b) => rowHTML(b, day, focus && focus.b.id === b.id)).join('')}</div>` : ''}`;
+    ${(hoyDrawn = true, '')}${hoyAll ? `<div class="legend">${legendHTML(plan)}</div><div style="margin-top:var(--s2)">${plan.map((b) => rowHTML(b, day, focus && focus.b.id === b.id)).join('')}</div>` : ''}`;
 }
 function rowHTML(b, day, isNow, past, noLinks) {
   const done = !!day.done[b.id];
