@@ -6,7 +6,7 @@ const PK = PERFIL === 'josue' ? '' : '-' + PERFIL;
 // Lo que cambia por persona fuera del horario: unidad de peso, desayuno en Mesa, contexto para el coach.
 // Este código es público (GitHub Pages): aquí no van edad, estatura, peso ni metas en cifras; eso vive en privado/.
 const PX = {
-  josue: { peso: 'lb', desayuno: 'Desayuno de las 5:15 · muffins de huevo del domingo',
+  josue: { peso: 'kg', desayuno: 'Desayuno de las 5:15 · muffins de huevo del domingo',
     objetivos: 'boxeo desde cero (técnica), fuerza con mancuernas 2 veces por semana, inglés intermedio-avanzado, análisis de datos y finanzas con IA, y perder grasa con comida saciante y alta en proteína',
     vida: 'Trabajo físicamente pesado de 7 a 5, se levanta a las 5:15 y duerme a las 10. Entre semana: podcast de noticias en inglés de ida, podcast TOEFL de regreso, baño y descanso, cocina a las 6:35, bloque principal a las 7:20, cena a las 8:35 e inglés en cama a las 9:15.' },
   yari: { peso: 'kg', desayuno: 'Tu día: desayuno con proteína a las 8:00, comida con proteína a la 1:00 y la cena con Josué en tu porción',
@@ -541,7 +541,7 @@ function openPeso() {
 function guardarMedidas(pi, ci, msg) {
   const k = key(new Date()), peso = numIn(pi.value), cin = numIn(ci.value), kg = PX.peso === 'kg', lo = kg ? 25 : 50, hi = kg ? 320 : 700;
   if (peso === null && cin === null) { msg('Escribe tu peso o tu cintura.'); return false; }
-  if (Number.isNaN(peso) || (peso !== null && (peso < lo || peso > hi))) { msg(`El peso no se entendió. Escríbelo en ${kg ? 'kilos' : 'libras'}, solo el número: por ejemplo ${kg ? 52 : 180}.`); pi.focus(); return false; }
+  if (Number.isNaN(peso) || (peso !== null && (peso < lo || peso > hi))) { msg(`El peso no se entendió. Escríbelo en ${kg ? 'kilos' : 'libras'}, solo el número: por ejemplo ${kg ? 70 : 180}.`); pi.focus(); return false; }
   if (Number.isNaN(cin) || (cin !== null && (cin < 30 || cin > 250))) { msg('La cintura no se entendió. Escríbela en centímetros, solo el número: por ejemplo 90.'); ci.focus(); return false; }
   const prev = (S.perfil.pesos || []).find((p) => p.fecha === k) || {};
   S.perfil.pesos = (S.perfil.pesos || []).filter((p) => p.fecha !== k).concat([{ fecha: k, peso: peso !== null ? peso : prev.peso || null, cintura: cin !== null ? cin : prev.cintura || null }]);
