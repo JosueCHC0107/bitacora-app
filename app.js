@@ -453,7 +453,7 @@ function renderAvance() {
 // La app guarda primero en el teléfono; si hay clave, sube cada día cambiado y baja lo que marcó Muse.
 // Cada día lleva la marca de tiempo del servidor: si el servidor tiene algo más nuevo, se combinan sin perder nada.
 // En la computadora (localhost) se puede apuntar a un servidor de prueba con localStorage 'bitacora-nube-url'.
-const NUBE_URL = (location.hostname === 'localhost' && localStorage.getItem('bitacora-nube-url')) || 'https://bitacora.dos-carriles.workers.dev';
+const NUBE_URL = (location.hostname === 'localhost' && localStorage.getItem('bitacora-nube-url')) || 'https://bitacora.projectjcc.workers.dev';
 const NUBE_KEY = 'bitacora-nube';
 let nube = (() => { try { return JSON.parse(localStorage.getItem(NUBE_KEY) || 'null'); } catch (e) { return null; } })();
 const nubeOn = () => !!(nube && nube.key);
