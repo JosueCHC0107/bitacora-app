@@ -19,40 +19,8 @@ const KINDS = {
   entreno: ['Entreno', 'var(--accent)'], datos: ['Datos', 'var(--olive)'], comida: ['Comida', 'var(--ochre)'], coach: ['Coach', 'var(--slate)'],
   cuidado: ['Cuidado personal', 'var(--soft)']
 };
-const B = (id, s, e, kind, title, sub, o = {}) => Object.assign({ id, s, e, kind, title, sub, track: true }, o);
-const T = (h, m = 0) => h + m / 60;
-function dayPlan(d) {
-  const w = d.getDay();
-  const desayuno = B('desayuno', T(5, 15), T(5, 30), 'comida', 'Desayuno', 'Muffins de huevo del domingo');
-  const ida = B('ida', T(5, 30), T(6, 30), 'ingles', 'Noticias y novedades', 'Podcast en inglés, camino al trabajo');
-  const toefl = (s) => B('regreso', s, s + 1, 'ingles', 'Podcast TOEFL', 'Camino a casa · puede cambiar');
-  const bano = (id, s, e) => B(id, s, e, 'cuidado', 'Baño', 'Ducha y ropa limpia', { track: false });
-  const sleep = B('dormir', 22, T(5, 15), 'sueno', 'Dormir', 'Siete horas y cuarto', { track: false });
-  if (w >= 1 && w <= 5) {
-    const ms = T(19, 20), me = w === 3 ? T(20, 5) : T(20, 20);
-    const main = {
-      1: B('main', ms, me, 'entreno', 'Boxeo', 'Técnica y rounds de sombra · 60 min', { act: 'boxeo' }),
-      2: B('main', ms, me, 'datos', 'Análisis de datos', 'Concepto nuevo · 60 min', { act: 'datos', mode: 'concepto' }),
-      3: B('main', ms, me, 'entreno', 'Fuerza ligera', 'Cuerpo completo · 45 min', { act: 'ligera' }),
-      4: B('main', ms, me, 'datos', 'Análisis de datos', 'Práctica con datos reales · 60 min', { act: 'datos', mode: 'practica' }),
-      5: B('main', ms, me, 'entreno', 'Boxeo', 'Técnica y rounds de sombra · 60 min', { act: 'boxeo' })
-    }[w];
-    const list = [desayuno, ida, B('trabajo', 7, 17, 'trabajo', 'Trabajo', 'Hasta las 5:00', { track: false }), toefl(17),
-      B('descanso', 18, T(18, 35), 'cuidado', 'Descanso', 'Al menos 15 minutos, sin pantalla', { track: false }),
-      B('cocina', T(18, 35), T(19, 20), 'comida', 'Cocina', 'La cena: plato fuerte del menú', { act: 'mesa' }), main,
-      bano('bano2', me, T(20, 35)), B('cena', T(20, 35), T(21, 10), 'comida', 'Cena', 'Método del plato', { track: false, act: 'mesa' })];
-    if (w <= 4) list.push(w % 2 ? B('corto', T(21, 15), T(21, 45), 'ingles', 'Diario en inglés', 'Diez líneas, en cama', { act: 'diario' }) : B('corto', T(21, 15), T(21, 45), 'ingles', 'Lectura en inglés', 'Finanzas y datos, en cama', { act: 'lectura' }));
-    return [...list, sleep];
-  }
-  if (w === 6) return [desayuno, ida, B('trabajo', 7, 12, 'trabajo', 'Trabajo', 'Hasta las 12:00', { track: false }), toefl(12),
-    B('comida', 13, 14, 'comida', 'Comida', 'Método del plato', { track: false }), B('main', T(15, 30), T(16, 45), 'entreno', 'Fuerza fuerte', 'Cuerpo completo · 75 min', { act: 'fuerte' }),
-    bano('bano', T(16, 45), 17), B('datos', 18, T(19, 30), 'datos', 'Análisis de datos', 'Mini proyecto de la semana · 90 min', { act: 'datos', mode: 'proyecto' }), sleep];
-  return [B('prep', 10, 12, 'comida', 'Desayunos de la semana', 'Muffins y bases opcionales'), B('revision', 12, 12.5, 'coach', 'Revisión con el coach', 'Peso, cintura y la semana', { act: 'coach' }), sleep];
-}
+const { T, B, dayPlan, tracked, cierreHour, CAMBIOS } = window.BITACORA_PLAN;
 const faltan = (n) => (n === 1 ? 'Falta 1 día' : `Faltan ${n} días`);
-const tracked = (plan) => plan.filter((b) => b.track);
-// Hora del cierre del día: al terminar el último bloque registrable, nunca antes de las 9 de la noche.
-const cierreHour = (d) => Math.max(21, ...tracked(dayPlan(d)).filter((b) => b.s < b.e).map((b) => b.e));
 // Semana sin tope (negativa en el ensayo, mayor que 12 al terminar): para que el menú siga rotando.
 const rawWeek = (d) => Math.floor((progDay(d) - 1) / 7);
 const menuWeek = (d) => ((rawWeek(d) % 2) + 2) % 2;
@@ -67,12 +35,14 @@ function note(t) { $('saveNote').textContent = t; }
 function saveDay(k) {
   const ok = saveLocal();
   if (!ok) note('No se pudo guardar en el teléfono. Copia tu respaldo en Avance.');
+  if (nubeOn()) { nubeMark(k); if (ok) note('Guardado.'); return; }
   if (!S.dias) { if (ok) note('Guardado solo en este dispositivo.'); return; }
   const body = JSON.parse(JSON.stringify(getDay(k))); delete body._sel;
   S.q[k] = (S.q[k] || Promise.resolve()).then(() => S.dias.doc(k).set(body)).then(() => note('Guardado en tu cuenta.'), () => note('No se pudo guardar en tu cuenta; quedó en este dispositivo.'));
 }
 function savePerfil() {
   saveLocal();
+  if (nubeOn()) nubeMark(null, true);
   if (!S.perfilRef) return;
   const body = JSON.parse(JSON.stringify(S.perfil));
   S.q.perfil = (S.q.perfil || Promise.resolve()).then(() => S.perfilRef.set(body)).catch(() => note('No se pudo guardar en tu cuenta.'));
@@ -472,9 +442,92 @@ function renderAvance() {
     <p class="count" style="margin-top:8px">Lleno: cumplido · medio: parcial · gris: no hecho · aro naranja: hoy</p>
     <p class="label">Peso</p>${pesoHTML}
     <p class="label">Sueño</p><p class="big-line">${sleepAvg ? `Promedio de ${sleepAvg} de 5 en los últimos días registrados.` : 'Responde cada mañana cómo dormiste y aquí verás el promedio.'}</p>
-    <p class="label">Respaldo</p><p class="sub serif">Tus registros viven solo en este teléfono. Copia el respaldo de vez en cuando y guárdalo en Notas o mándatelo por correo.</p>
+    <p class="label">Respaldo</p><p class="sub serif">${nubeOn() ? 'Tus registros se guardan en el teléfono y en la nube. Aun así, copia el respaldo de vez en cuando' : 'Tus registros viven solo en este teléfono. Copia el respaldo de vez en cuando'} y guárdalo en Notas o mándatelo por correo.</p>
     <div class="actions"><button class="btn ghost" type="button" data-act="backup-copy">Copiar respaldo</button><button class="btn ghost" type="button" data-act="backup-restore">Restaurar respaldo</button></div>
-    <div id="backupBox" aria-live="polite"></div>`;
+    <div id="backupBox" aria-live="polite"></div>
+    <p class="label">Nube y Muse</p><div id="nubeBox"></div>`;
+  nubeStatus();
+}
+
+// ───────── Nube (Cloudflare) ─────────
+// La app guarda primero en el teléfono; si hay clave, sube cada día cambiado y baja lo que marcó Muse.
+// Cada día lleva la marca de tiempo del servidor: si el servidor tiene algo más nuevo, se combinan sin perder nada.
+// En la computadora (localhost) se puede apuntar a un servidor de prueba con localStorage 'bitacora-nube-url'.
+const NUBE_URL = (location.hostname === 'localhost' && localStorage.getItem('bitacora-nube-url')) || 'https://bitacora.dos-carriles.workers.dev';
+const NUBE_KEY = 'bitacora-nube';
+let nube = (() => { try { return JSON.parse(localStorage.getItem(NUBE_KEY) || 'null'); } catch (e) { return null; } })();
+const nubeOn = () => !!(nube && nube.key);
+function nubeSave() { try { localStorage.setItem(NUBE_KEY, JSON.stringify(nube)); } catch (e) {} }
+function nubeMark(k, perfil) { if (k) nube.pend[k] = 1; if (perfil) nube.pendP = 1; nubeSave(); nubeFlushSoon(); }
+let nubeTimer = null, nubeBusy = false;
+function nubeFlushSoon() { clearTimeout(nubeTimer); nubeTimer = setTimeout(nubeSync, 800); }
+async function nubeFetch(path, opt = {}) {
+  const r = await fetch(NUBE_URL + path, { ...opt, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + nube.key }, cache: 'no-store' });
+  if (r.status === 401) { const e = new Error('clave'); e.code = 401; throw e; }
+  return r;
+}
+const cleanDay = (d) => { const b = JSON.parse(JSON.stringify(d || blank(), noSel)); delete b._sel; return b; };
+// Baja lo nuevo del servidor y sube lo pendiente. Devuelve true si todo quedó al día.
+async function nubeSync(full) {
+  if (!nubeOn() || nubeBusy) return false;
+  nubeBusy = true;
+  try {
+    const r = await nubeFetch('/api/estado?since=' + (full ? 0 : nube.since || 0));
+    const st = await r.json();
+    let changed = false;
+    for (const [k, v] of Object.entries(st.days || {})) {
+      if (v.updated <= (nube.upd[k] || 0)) continue;
+      S.days[k] = nube.pend[k] ? mergeDay(cleanDay(S.days[k]), v.data) : v.data;
+      nube.upd[k] = v.updated; changed = true;
+    }
+    if (st.perfil && st.perfil.updated > (nube.updP || 0)) {
+      S.perfil = nube.pendP ? Object.assign({}, st.perfil.data, { pesos: mergePesos(S.perfil.pesos, st.perfil.data.pesos) }) : Object.assign({ pesos: [] }, st.perfil.data);
+      nube.updP = st.perfil.updated; changed = true;
+    }
+    nube.since = st.now;
+    for (const k of Object.keys(nube.pend)) {
+      let res = await nubeFetch('/api/dia/' + k, { method: 'PUT', body: JSON.stringify({ base: nube.upd[k] || 0, data: cleanDay(S.days[k]) }) });
+      if (res.status === 409) { const c = await res.json(); S.days[k] = mergeDay(cleanDay(S.days[k]), c.data); nube.upd[k] = c.updated; changed = true; res = await nubeFetch('/api/dia/' + k, { method: 'PUT', body: JSON.stringify({ base: c.updated, data: cleanDay(S.days[k]) }) }); }
+      if (res.ok) { nube.upd[k] = (await res.json()).updated; delete nube.pend[k]; }
+    }
+    if (nube.pendP) {
+      let res = await nubeFetch('/api/perfil', { method: 'PUT', body: JSON.stringify({ base: nube.updP || 0, data: S.perfil }) });
+      if (res.status === 409) { const c = await res.json(); S.perfil.pesos = mergePesos(S.perfil.pesos, c.data.pesos); nube.updP = c.updated; res = await nubeFetch('/api/perfil', { method: 'PUT', body: JSON.stringify({ base: c.updated, data: S.perfil }) }); }
+      if (res.ok) { nube.updP = (await res.json()).updated; nube.pendP = 0; }
+    }
+    nube.at = Date.now(); nube.err = ''; nubeSave(); saveLocal();
+    if (changed && !typing() && !sheet && !(location.hash || '').startsWith('#sesion-')) route();
+    else if ((location.hash || '') === '#avance') nubeStatus();
+    return !Object.keys(nube.pend).length && !nube.pendP;
+  } catch (e) {
+    nube.err = e.code === 401 ? 'La clave no es correcta.' : 'Sin señal: se sube cuando vuelva.'; nubeSave(); nubeStatus();
+    return false;
+  } finally { nubeBusy = false; }
+}
+function mergePesos(a, b) { const m = {}; for (const p of b || []) m[p.fecha] = p; for (const p of a || []) m[p.fecha] = Object.assign({}, m[p.fecha] || {}, p); return Object.values(m); }
+const agoTxt = (t) => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'hace un momento' : m < 60 ? 'hace ' + m + ' min' : 'hace ' + Math.round(m / 60) + ' h'; };
+function nubeStatus() {
+  const box = $('nubeBox'); if (!box) return;
+  if (!nubeOn()) {
+    box.innerHTML = `<p class="sub serif">Conecta la nube para que tus registros no vivan solo en este teléfono y para que Muse pueda consultarlos y marcarlos. Antes, copia tu respaldo.</p>
+      <label class="sr" for="nubeKey">Clave de la app</label><input id="nubeKey" class="field" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega la clave de la app">
+      <div class="actions"><button class="btn accent" type="button" data-act="nube-on">Conectar</button></div><p class="sub serif" id="nubeMsg" aria-live="polite"></p>`;
+    return;
+  }
+  const n = Object.keys(nube.pend).length + (nube.pendP ? 1 : 0);
+  box.innerHTML = `<p class="sub serif">${nube.err ? esc(nube.err) : n ? `Faltan ${n} por subir.` : nube.at ? 'Todo en la nube · ' + agoTxt(nube.at) + '.' : 'Conectando…'}</p>
+    <div class="actions"><button class="btn ghost" type="button" data-act="nube-sync">Sincronizar ahora</button><button class="btn ghost" type="button" data-act="nube-off">Desconectar</button></div>`;
+}
+async function nubeConnect(k) {
+  k = (k || '').trim();
+  if (!/^bit_app_[A-Za-z0-9_-]{20,}$/.test(k)) { $('nubeMsg').textContent = 'Esa no parece la clave de la app. Empieza con «bit_app_».'; return; }
+  nube = { key: k, since: 0, upd: {}, pend: {}, pendP: S.perfil.pesos.length ? 1 : 0, at: 0, err: '' };
+  // La primera vez sube todo lo que ya hay en el teléfono (combinado con lo que tenga el servidor).
+  for (const [dk, d] of Object.entries(S.days)) { const c = cleanDay(d); if (Object.keys(c.done || {}).length || c.sleep || Object.keys(c.ses || {}).length || c.comida || c.cierre) nube.pend[dk] = 1; }
+  nubeSave(); $('nubeMsg').textContent = 'Conectando…';
+  const ok = await nubeSync(true);
+  if (nube.err === 'La clave no es correcta.') { nube = null; try { localStorage.removeItem(NUBE_KEY); } catch (e) {} nubeStatus(); $('nubeMsg').textContent = 'La clave no es correcta. Revísala y vuelve a pegarla.'; return; }
+  nubeStatus(); note(ok ? 'Conectado: tus registros ya están en la nube.' : 'Conectado; lo que falte se sube cuando haya señal.');
 }
 
 // ───────── Respaldo ─────────
@@ -577,7 +630,6 @@ const dismiss = (id) => {
   } catch (e) {}
   const m = id.match(/^cierre-(.+)$/); if (m && S.days[m[1]]) delete S.days[m[1]]._sel;
 };
-const CAMBIOS = ['Comí fuera del menú', 'Cambié de horario', 'Me salté una sesión', 'Dormí menos de lo planeado', 'Otro cambio'];
 let sheet = null;
 function closeSheet() { sheet = null; $('sheetRoot').innerHTML = ''; }
 function showSheet(html, id) {
@@ -659,6 +711,9 @@ document.addEventListener('click', (e) => {
   }
   if (t.dataset.act === 'compra-reset') { if (confirm('¿Quitar todas las palomitas de la lista de compra?')) { compraSave({ cycle: compraCycle(new Date()), checked: {} }); compraOpen = true; renderMesa(); } return; }
   if (t.dataset.act === 'backup-copy') { backupCopy(); return; }
+  if (t.dataset.act === 'nube-on') { nubeConnect($('nubeKey').value); return; }
+  if (t.dataset.act === 'nube-sync') { nube.err = ''; nubeStatus(); nubeSync(); return; }
+  if (t.dataset.act === 'nube-off') { if (confirm('¿Desconectar este teléfono de la nube? Tus registros se quedan aquí y en la nube; solo deja de sincronizar.')) { nube = null; try { localStorage.removeItem(NUBE_KEY); } catch (e) {} nubeStatus(); renderAvance(); } return; }
   if (t.dataset.act === 'backup-restore') { $('backupBox').innerHTML = `<label class="sr" for="restoreIn">Respaldo</label><textarea id="restoreIn" placeholder="Pega aquí el respaldo que copiaste"></textarea><div class="actions"><button class="btn accent" type="button" data-act="backup-apply">Revisar y restaurar</button></div>`; $('restoreIn').focus(); return; }
   if (t.dataset.act === 'backup-apply') { backupApply($('restoreIn').value); return; }
   if (t.dataset.act === 'medidas') {
@@ -713,7 +768,8 @@ function typing() {
   if (a && v.contains(a) && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.type !== 'checkbox') return true;
   return [...v.querySelectorAll('input:not([type=checkbox]),textarea')].some((x) => x.value !== x.defaultValue);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!typing()) route(); checkPrompts(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!typing()) route(); checkPrompts(); nubeSync(); } });
+nubeSync(); setInterval(() => { if (!document.hidden) nubeSync(); }, 60000);
 let lastKey = key(new Date());
 setInterval(() => { const h = location.hash || '#hoy'; if (key(new Date()) !== lastKey) { if (!typing()) { lastKey = key(new Date()); route(); } } else if (h === '#hoy' && !sheet) renderHoy(); checkPrompts(); }, 30000);
 }
