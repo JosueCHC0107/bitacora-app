@@ -38,7 +38,7 @@ function dayPlan(d) {
       5: B('main', ms, me, 'entreno', 'Boxeo', 'Técnica y rounds de sombra · 60 min', { act: 'boxeo' })
     }[w];
     const list = [desayuno, ida, B('trabajo', 7, 17, 'trabajo', 'Trabajo', 'Hasta las 5:00', { track: false }), toefl(17),
-      bano('bano', 18, T(18, 15)), B('descanso', T(18, 15), T(18, 35), 'cuidado', 'Descanso', 'Al menos 15 minutos, sin pantalla', { track: false }),
+      B('descanso', 18, T(18, 35), 'cuidado', 'Descanso', 'Al menos 15 minutos, sin pantalla', { track: false }),
       B('cocina', T(18, 35), T(19, 20), 'comida', 'Cocina', 'La cena: plato fuerte del menú', { act: 'mesa' }), main,
       bano('bano2', me, T(20, 35)), B('cena', T(20, 35), T(21, 10), 'comida', 'Cena', 'Método del plato', { track: false, act: 'mesa' })];
     if (w <= 4) list.push(w % 2 ? B('corto', T(21, 15), T(21, 45), 'ingles', 'Diario en inglés', 'Diez líneas, en cama', { act: 'diario' }) : B('corto', T(21, 15), T(21, 45), 'ingles', 'Lectura en inglés', 'Finanzas y datos, en cama', { act: 'lectura' }));
