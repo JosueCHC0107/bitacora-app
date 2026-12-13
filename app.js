@@ -144,13 +144,17 @@ function renderHoy() {
     readout = focus.now ? `quedan ${minsTxt(Math.max(1, Math.round(((b.e - h + 24) % 24) * 60)))}` : `en ${minsTxt(mins)}`;
     const left = focus.now ? Math.max(1, Math.round(((b.e - h + 24) % 24) * 60)) : Math.max(1, mins), what = esc(b.title.charAt(0).toLowerCase() + b.title.slice(1));
     big = left < 60 ? String(left) : Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
-    unit = (left < 60 ? 'min' : 'h') + (focus.now ? ' de ' : ' para ') + what;
+    unit = (left < 60 ? 'min' : 'h') + (focus.now ? ' de ' : ' para ') + what.replace(/ \d+ min$/, '');
     const span = ((b.e - b.s) + 24) % 24 || 24; frac = focus.now ? (((h - b.s) + 24) % 24) / span : 0;
     head = (focus.now ? 'Ahora toca ' : 'Hoy toca ') + esc(b.title.charAt(0).toLowerCase() + b.title.slice(1)) + (focus.now ? '.' : ` a las <em>${hm(b.s)}</em>${b.s >= 12 && h < 12 ? ' de la tarde' : ''}.`);
     sub = b.sub + '.';
     // Los bloques sin registro (baño, descanso, comida del sábado) solo se muestran: no se marcan.
     btn = b.act ? `<a class="btn" href="${actHref(b)}">${b.act === 'mesa' ? 'Ver el menú' : b.act === 'coach' ? 'Abrir al coach' : (resumable(b.id) ? 'Seguir sesión' : 'Empezar sesión')} →</a>` : b.track && focus.now ? `<button class="btn" type="button" data-toggle="${b.id}">Marcar como hecho ✓</button>` : '';
-  } else { big = '✓'; unit = 'día terminado'; frac = 1; when = 'Listo por hoy'; readout = 'buenas noches'; const zz = plan.find((x) => x.kind === 'sueno'); head = `Terminaste el día. A dormir a las <em>${zz ? hm(zz.s).replace(':00', '') : '10'}.</em>`; sub = 'Mañana se escribe otra página.'; }
+  } else { big = '✓'; unit = 'día terminado'; frac = 1; when = 'Listo por hoy'; readout = 'buenas noches'; const zz = plan.find((x) => x.kind === 'sueno'), dormir = zz && h < zz.s ? ` A dormir a las <em>${hm(zz.s).replace(':00', '')}.</em>` : '';
+    // Solo se felicita si de verdad se cumplió todo; si quedó algo, se invita a marcarlo sin regañar.
+    if (n >= tr.length) { head = 'Terminaste el día.' + dormir; sub = 'Mañana se escribe otra página.'; }
+    else { big = String(tr.length - n); unit = tr.length - n === 1 ? 'bloque sin marcar' : 'bloques sin marcar'; when = 'Por hoy'; frac = tr.length ? n / tr.length : 0; head = 'Ya no quedan bloques hoy.' + dormir; sub = 'Si hiciste algo, márcalo en el día completo; si no, mañana se retoma.'; }
+  }
   const fi = focus ? plan.indexOf(focus.b) : -1;
   const after = fi < 0 ? [] : plan.slice(fi + 1).filter((b) => b.kind !== 'sueno').slice(0, showSleep ? 2 : 3);
   $('view').innerHTML = `
@@ -276,7 +280,7 @@ function renderSesion() {
   if (p.strength) extra = sess.list.map(([name, sets, reps], ei) => {
     const prev = sess.prev[name] || [], cur = sess.sets[name] || [];
     return `<div class="ex">${clipHTML(MEDIA_FUERZA[name], name, true)}<b class="serif">${esc(name)}</b><small>${sets} × ${esc(reps)}${prev.length ? ' · la vez pasada: ' + prev.filter(Boolean).map((s) => `${esc(s.w || '—')}×${esc(s.r || '—')}`).join(', ') : ''}</small>
-      ${Array.from({ length: sets }, (_, si) => { const s = cur[si] || {}; return `<div class="set"><span class="serif">${si + 1}</span><label class="sr" for="w${ei}-${si}">Peso en libras</label><input id="w${ei}-${si}" inputmode="decimal" placeholder="lb" value="${esc(s.w || '')}" data-ex="${esc(name)}" data-si="${si}" data-f="w"><label class="sr" for="r${ei}-${si}">Repeticiones</label><input id="r${ei}-${si}" inputmode="numeric" placeholder="reps" value="${esc(s.r || '')}" data-ex="${esc(name)}" data-si="${si}" data-f="r"><button type="button" class="ok" aria-pressed="${!!s.ok}" aria-label="Serie ${si + 1} de ${esc(name)} hecha" data-ex="${esc(name)}" data-si="${si}" data-f="ok">✓</button></div>`; }).join('')}</div>`;
+      ${Array.from({ length: sets }, (_, si) => { const s = cur[si] || {}; return `<div class="set"><span class="serif">${si + 1}</span><label class="sr" for="w${ei}-${si}">Peso en ${PX.peso === 'kg' ? 'kilos' : 'libras'}</label><input id="w${ei}-${si}" inputmode="decimal" placeholder="${PX.peso}" value="${esc(s.w || '')}" data-ex="${esc(name)}" data-si="${si}" data-f="w"><label class="sr" for="r${ei}-${si}">Repeticiones</label><input id="r${ei}-${si}" inputmode="numeric" placeholder="reps" value="${esc(s.r || '')}" data-ex="${esc(name)}" data-si="${si}" data-f="r"><button type="button" class="ok" aria-pressed="${!!s.ok}" aria-label="Serie ${si + 1} de ${esc(name)} hecha" data-ex="${esc(name)}" data-si="${si}" data-f="ok">✓</button></div>`; }).join('')}</div>`;
   }).join('');
   if (p.data) extra = `<p class="label">Tareas</p>${sess.tasks.map((t, i) => `<div class="row${sess.checks[i] ? ' done' : ''}"><span class="n"><b class="serif" style="font-size:17px">${esc(t)}</b></span><button type="button" class="mk" data-check="${i}" aria-pressed="${!!sess.checks[i]}" aria-label="Tarea ${i + 1} hecha"><span class="m">${sess.checks[i] ? '✓' : ''}</span></button></div>`).join('')}
     <p class="label">Notas y preguntas</p><label class="sr" for="sNotes">Notas</label><textarea id="sNotes" placeholder="Lo que entendiste, lo que no y lo que vas a verificar">${esc(sess.notes)}</textarea>
@@ -358,7 +362,7 @@ function menuFor(d) { const w = d.getDay(); if (w < 1 || w > 5) return null; ret
 const MEDIA_RECETAS = (window.MEDIA && window.MEDIA.recetas) || {};
 function recipeHTML(code, open) {
   const r = R(code); if (!r) return '';
-  return `<details class="recipe" ${open ? 'open' : ''}><summary>${esc(code)} · ${esc(r.name)}</summary>${MEDIA_RECETAS[code] ? `<img class="photo" src="${esc(MEDIA_RECETAS[code])}" width="800" height="602" loading="lazy" decoding="async" alt="${esc(r.name)}">` : ''}<p class="count">${esc(r.yield)}</p><p class="label">Ingredientes</p><ul>${r.ing.map((i) => `<li>${esc(i)}</li>`).join('')}</ul><p class="label">Pasos</p><ol>${r.steps.map((i) => `<li>${esc(i)}</li>`).join('')}</ol>${r.note ? `<p class="sub serif">${esc(r.note)}</p>` : ''}</details>`;
+  return `<details class="recipe" ${open ? 'open' : ''}><summary>${esc(code)} · ${esc(r.name)}</summary>${MEDIA_RECETAS[code] ? `<img class="photo" data-src="${esc(MEDIA_RECETAS[code])}" width="800" height="602" decoding="async" alt="${esc(r.name)}">` : ''}<p class="count">${esc(r.yield)}</p><p class="label">Ingredientes</p><ul>${r.ing.map((i) => `<li>${esc(i)}</li>`).join('')}</ul><p class="label">Pasos</p><ol>${r.steps.map((i) => `<li>${esc(i)}</li>`).join('')}</ol>${r.note ? `<p class="sub serif">${esc(r.note)}</p>` : ''}</details>`;
 }
 function renderMesa() {
   const now = new Date(), k = key(now), day = getDay(k), m = menuFor(now), wk = menuWeek(now) + 1, plan = dayPlan(now), cocina = plan.find((b) => b.id === 'cocina'), cena = plan.find((b) => b.id === 'cena');
@@ -368,7 +372,7 @@ function renderMesa() {
   $('view').innerHTML = `
     ${m ? `<h1 class="serif">Esta noche, <em>${esc(main.name.split(' con ')[0].toLowerCase())}</em> con ${esc(side.name.split(' con ')[0].toLowerCase())}.</h1><p class="sub serif">${m[0]} + ${m[1]} · a la estufa ${cocina ? hm(cocina.s) : ''} · a la mesa ${cena ? hm(cena.s) : ''} · menú semana ${wk} de 2</p>` :
       `<h1 class="serif">Fin de semana, <em>sin menú fijo.</em></h1><p class="sub serif">Usa el método del plato con lo que tengas, o adelanta los desayunos del domingo.</p>`}
-    ${m ? `<div class="card"><div class="today">${MEDIA_RECETAS[m[0]] ? `<img class="thumb" src="${esc(MEDIA_RECETAS[m[0]])}" width="72" height="72" loading="lazy" decoding="async" alt="${esc(main.name)}">` : ''}<div><small>Plato fuerte</small><b>${esc(main.name)}</b><small>Complemento: ${esc(side.name)}</small></div></div>${recipeHTML(m[0], false)}${recipeHTML(m[1], false)}</div>` : ''}
+    ${m ? `<div class="card"><div class="today">${MEDIA_RECETAS[m[0]] ? `<img class="thumb" src="${esc(MEDIA_RECETAS[m[0]])}" width="72" height="72" decoding="async" alt="${esc(main.name)}">` : ''}<div><small>Plato fuerte</small><b>${esc(main.name)}</b><small>Complemento: ${esc(side.name)}</small></div></div>${recipeHTML(m[0], false)}${recipeHTML(m[1], false)}</div>` : ''}
     <p class="label">Después de cenar</p>
     <div class="actions" style="margin-top:var(--s2)"><button class="btn wide ${c && c.ok === true ? '' : 'ghost'}" type="button" data-food="ok">Seguí el menú</button><button class="btn wide ${c && c.ok === false ? 'accent' : 'ghost'}" type="button" data-food="off">Me salí</button></div>
     ${c && c.ok === false ? `<label class="sr" for="foodNote">Qué comiste</label><input class="field" id="foodNote" placeholder="¿Qué comiste? Una línea basta" value="${esc(c.nota || '')}">` : ''}
@@ -678,17 +682,25 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet) { dismiss(sheet === 'sleep' ? 'sleep-' + key(new Date()) : 'cierre-' + sheet.split(':')[1]); closeSheet(); } });
 
 // ───────── Navegación y eventos ─────────
+let vista = null; // última vista dibujada
 function route() {
   const h = (location.hash || '#hoy').slice(1), now = new Date(), pd = progDay(now);
+  const name = h.startsWith('sesion-') ? 'sesion' : ['hoy', 'semana', 'mesa', 'avance', 'coach'].includes(h) ? h : 'hoy';
   $('dayNo').textContent = pd > 84 ? 'Programa completo' : pd >= 1 ? `Día ${pd} de 84` : `${faltan(1 - pd)} · ensayo`;
   $('dateTxt').textContent = `${DAYS[now.getDay()]} ${now.getDate()} · ${MONTHS[now.getMonth()]}`;
-  const v = $('view'); v.classList.remove('view'); void v.offsetWidth; v.classList.add('view');
+  const v = $('view'), same = vista === name, abiertos = same ? [...v.querySelectorAll('details')].map((d, i) => d.open ? i : -1).filter((i) => i >= 0) : [], y = window.scrollY || 0;
+  if (!same) { v.classList.remove('view'); void v.offsetWidth; v.classList.add('view'); }
   if (!h.startsWith('sesion-')) { document.body.classList.remove('in-session'); clearInterval(tick); }
-  const name = h.startsWith('sesion-') ? 'sesion' : ['hoy', 'semana', 'mesa', 'avance', 'coach'].includes(h) ? h : 'hoy';
   document.querySelectorAll('nav a').forEach((a) => a.setAttribute('aria-current', a.getAttribute('href') === '#' + name ? 'page' : 'false'));
-  if (name === 'sesion') return startSession(h.slice(7));
+  if (name === 'sesion') { vista = name; return startSession(h.slice(7)); }
   ({ hoy: renderHoy, semana: renderSemana, mesa: renderMesa, avance: renderAvance, coach: renderCoach })[name]();
+  vista = name; v.querySelectorAll('details[open]').forEach((d) => { if (!d.parentElement.closest('details:not([open])')) fotos(d); });
+  // Al redibujar la misma vista (volver a la app, sincronía con la nube) las recetas abiertas siguen abiertas.
+  if (abiertos.length) { const ds = v.querySelectorAll('details'); abiertos.forEach((i) => { if (ds[i]) { ds[i].open = true; fotos(ds[i]); } }); window.scrollTo(0, y); }
 }
+// Las fotos de receta se piden al abrir la receta (Safari no siempre carga las perezosas dentro de un details).
+function fotos(el) { el.querySelectorAll('img[data-src]').forEach((i) => { if (i.closest('details:not([open])')) return; i.src = i.dataset.src; i.removeAttribute('data-src'); }); }
+document.addEventListener('toggle', (e) => { if (e.target.open) fotos(e.target); }, true);
 window.addEventListener('hashchange', () => { weekSel = (location.hash === '#semana') ? weekSel : null; route(); window.scrollTo(0, 0); });
 
 document.addEventListener('click', (e) => {
