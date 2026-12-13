@@ -418,7 +418,7 @@ function renderAvance() {
   const last7 = Array.from({ length: 7 }, (_, i) => S.days[key(addDays(today, -i))]).filter((d) => d && d.sleep);
   const sleepAvg = last7.length ? (last7.reduce((a, d) => a + d.sleep, 0) / last7.length).toFixed(1) : null;
   $('view').innerHTML = `
-    <h1 class="serif">${pd < 1 ? `Faltan ${1 - pd} días. <em>Esto es el ensayo.</em>` : pd > 84 ? 'Programa completo. <em>Doce semanas recorridas.</em>' : `Vas en la semana ${progWeek(today)}. <em>${pd >= 56 ? 'Dos tercios del camino.' : pd >= 28 ? 'Un tercio del camino.' : 'El arranque.'}</em>`}</h1>
+    <h1 class="serif">${pd < 1 ? `Faltan ${1 - pd} días. <em>Esto es el ensayo.</em>` : pd > 84 ? 'Programa completo. <em>Doce semanas recorridas.</em>' : `Vas en la semana ${progWeek(today)}. <em>${pd >= 77 ? 'La recta final.' : pd >= 56 ? 'Dos tercios del camino.' : pd >= 28 ? 'Un tercio del camino.' : 'El arranque.'}</em>`}</h1>
     <div style="display:flex;align-items:center;gap:16px;margin-top:16px"><svg width="150" height="150" viewBox="0 0 150 150" role="img" aria-label="Avance por habilidad" style="flex:none">${rings}</svg>
       <div style="flex:1">${skills.map(([n, col, p]) => `<div class="skill"><span><i style="background:${col}"></i>${n}</span><b class="serif" style="font-weight:400;font-size:18px">${Math.round(Math.min(1, p) * 100)}%</b></div>`).join('')}</div></div>
     <p class="count" style="margin-top:8px">Sesiones hechas sobre las del programa de 12 semanas.</p>
