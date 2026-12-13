@@ -16,7 +16,7 @@ const fmtMin = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60
 
 const KINDS = {
   sueno: ['Sueño', 'var(--ink)'], trabajo: ['Trabajo', 'url(#rayado)'], ingles: ['Inglés', 'var(--slate)'],
-  entreno: ['Entreno', 'var(--red)'], datos: ['Datos', 'var(--olive)'], comida: ['Comida', 'var(--ochre)'], coach: ['Coach', 'var(--slate)'],
+  entreno: ['Entreno', 'var(--accent)'], datos: ['Datos', 'var(--olive)'], comida: ['Comida', 'var(--ochre)'], coach: ['Coach', 'var(--slate)'],
   cuidado: ['Cuidado personal', 'var(--soft)']
 };
 const B = (id, s, e, kind, title, sub, o = {}) => Object.assign({ id, s, e, kind, title, sub, track: true }, o);
@@ -124,13 +124,24 @@ function askError(e) { return e && e.code === 'rate_limited' ? 'Claude está ocu
 const pt = (C, hr, r) => { const a = hr / 24 * 2 * Math.PI - Math.PI / 2; return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
 const f1 = (n) => n.toFixed(1);
 function arcPath(C, s, e, r) { let span = e - s; if (span <= 0) span += 24; const [x1, y1] = pt(C, s, r), [x2, y2] = pt(C, s + span, r); return `M${f1(x1)} ${f1(y1)} A${r} ${r} 0 ${span > 12 ? 1 : 0} 1 ${f1(x2)} ${f1(y2)}`; }
-const HATCH = '<defs><pattern id="rayado" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(--hatch)"/><line x1="0" y1="0" x2="0" y2="5" stroke="var(--soft)" stroke-width="1.3"/></pattern></defs>';
+const HATCH = '<defs><pattern id="rayado" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="var(--hatch)"/><line x1="0" y1="0" x2="0" y2="4" stroke="var(--soft)" stroke-width="1.1"/></pattern></defs>';
+// Reloj de 24 h a tinta: aro y marcas en tinta, bloques sobre una pista; el bloque en foco va en naranja y más grueso,
+// el sueño es una línea fina, el cuidado personal (baño, descanso) va gris y delgado, el trabajo rayado.
 function dialSVG(plan, h, focusId, done) {
-  let s = HATCH + '<circle cx="150" cy="150" r="118" fill="none" stroke="var(--line)"/><circle cx="150" cy="150" r="92" fill="none" stroke="var(--line)"/>';
-  for (let i = 0; i < 24; i++) { const big = i % 6 === 0, [a, b] = pt(150, i, 124), [c, d] = pt(150, i, big ? 134 : 129); s += `<line x1="${f1(a)}" y1="${f1(b)}" x2="${f1(c)}" y2="${f1(d)}" stroke="var(--soft)" stroke-width="${big ? 1.6 : 0.8}"/>`; }
-  for (const b of plan) s += `<path d="${arcPath(150, b.s, b.e, 105)}" fill="none" stroke="${KINDS[b.kind][1]}" stroke-width="${b.id === focusId ? 28 : 20}" opacity="${done[b.id] ? 0.42 : 1}"/>`;
-  [[0, 'medianoche', 'middle', 8], [6, '6', 'end', 4], [12, 'mediodía', 'middle', 2], [18, '18', 'start', 4]].forEach(([hr, t, an, dy]) => { const [x, y] = pt(150, hr, 144); s += `<text x="${f1(x)}" y="${f1(y + dy)}" text-anchor="${an}" font-size="12" font-style="italic" fill="var(--soft)" font-family="'New York',ui-serif,Newsreader,Georgia,serif">${t}</text>`; });
-  if (h != null) { const [hx, hy] = pt(150, h, 122), [ix, iy] = pt(150, h, 86); s += `<line x1="${f1(ix)}" y1="${f1(iy)}" x2="${f1(hx)}" y2="${f1(hy)}" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${f1(hx)}" cy="${f1(hy)}" r="4.5" fill="var(--ink)"/>`; }
+  const C = 100, R = 68;
+  let s = HATCH + `<circle cx="${C}" cy="${C}" r="97" fill="none" stroke="var(--ink)" stroke-width="1"/><circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="var(--line)" stroke-width="1"/>`;
+  for (let i = 0; i < 24; i++) { const big = i % 6 === 0, [a, b] = pt(C, i, 97), [c, d] = pt(C, i, big ? 89 : 93.5); s += `<line x1="${f1(a)}" y1="${f1(b)}" x2="${f1(c)}" y2="${f1(d)}" stroke="${big ? 'var(--ink)' : 'var(--soft)'}" stroke-width="${big ? 1.4 : 0.7}"/>`; }
+  [[0, '0'], [6, '6'], [12, '12'], [18, '18']].forEach(([hr, t]) => { const [x, y] = pt(C, hr, 81); s += `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" dominant-baseline="central" font-size="10.5" font-style="italic" fill="var(--soft)" style="font-family:var(--serif)">${t}</text>`; });
+  // La manecilla va debajo de los bloques: cruza la pista sin tapar el bloque en foco.
+  if (h != null) { const [ax, ay] = pt(C, h, 52), [bx, by] = pt(C, h, 99); s += `<line x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(bx)}" y2="${f1(by)}" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/><circle cx="${f1(bx)}" cy="${f1(by)}" r="3" fill="var(--ink)"/><circle cx="${f1(ax)}" cy="${f1(ay)}" r="1.6" fill="var(--ink)"/>`; }
+  const width = { sueno: 4, cuidado: 4, trabajo: 11 }, order = (b) => (b.id === focusId ? 2 : b.kind === 'cuidado' ? 1 : 0);
+  for (const b of [...plan].sort((x, y) => order(x) - order(y))) {
+    let span = b.e - b.s; if (span <= 0) span += 24;
+    const trim = Math.min(0.06, span * 0.12), isF = b.id === focusId;
+    const col = isF ? 'var(--accent)' : KINDS[b.kind][1];
+    const op = done[b.id] ? 0.3 : b.kind === 'cuidado' ? 0.75 : b.kind === 'entreno' && !isF ? 0.55 : 1;
+    s += `<path d="${arcPath(C, b.s + trim, b.s + span - trim, R)}" fill="none" stroke="${col}" stroke-width="${isF ? 18 : width[b.kind] || 11}" opacity="${op}"/>`;
+  }
   return s;
 }
 function legendHTML(plan) {
@@ -138,8 +149,12 @@ function legendHTML(plan) {
 }
 const inBlock = (b, h) => (b.s < b.e ? h >= b.s && h < b.e : h >= b.s || h < b.e);
 const actHref = (b) => (b.act === 'mesa' ? '#mesa' : b.act === 'coach' ? '#coach' : b.act ? '#sesion-' + b.id : '');
+const minsTxt = (m) => (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) : '') : m + ' min');
+const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // ───────── Hoy ─────────
+// Primera pantalla: reloj y frase lado a lado, la acción, y solo lo que sigue. El día completo se abre aparte.
+let hoyAll = false;
 function renderHoy() {
   const now = new Date(), k = key(now), day = getDay(k), plan = dayPlan(now), h = now.getHours() + now.getMinutes() / 60;
   const cands = plan.filter((b) => b.kind !== 'sueno' && b.kind !== 'trabajo');
@@ -147,34 +162,38 @@ function renderHoy() {
   const next = cands.filter((b) => b.track && b.s > h && !day.done[b.id]).sort((a, b) => a.s - b.s)[0];
   const focus = cur ? { b: cur, now: true } : next ? { b: next, now: false } : null;
   const tr = tracked(plan), n = tr.filter((b) => day.done[b.id]).length;
-  let head, sub, when, what, btn = '';
+  let head, sub, when, readout, btn = '';
   if (focus) {
     const b = focus.b, mins = Math.round((b.s - h) * 60);
-    when = focus.now ? 'ahora' : mins >= 60 ? `a las ${hm(b.s)}` : `en ${mins} minutos`;
-    what = b.title;
+    when = focus.now ? 'Ahora' : 'Lo que sigue';
+    readout = focus.now ? `quedan ${minsTxt(Math.max(1, Math.round(((b.e - h + 24) % 24) * 60)))}` : `en ${minsTxt(mins)}`;
     head = (focus.now ? 'Ahora toca ' : 'Hoy toca ') + esc(b.title.charAt(0).toLowerCase() + b.title.slice(1)) + (focus.now ? '.' : ` a las <em>${hm(b.s)}.</em>`);
     sub = b.sub + '.';
     // Los bloques sin registro (baño, descanso, comida del sábado) solo se muestran: no se marcan.
     btn = b.act ? `<a class="btn" href="${actHref(b)}">${b.act === 'mesa' ? 'Ver el menú' : b.act === 'coach' ? 'Abrir al coach' : 'Empezar sesión'} →</a>` : b.track ? `<button class="btn" type="button" data-toggle="${b.id}">Marcar como hecho ✓</button>` : '';
-  } else { when = 'listo por hoy'; what = 'Descansa'; head = 'Terminaste el día. A dormir a las <em>10.</em>'; sub = 'Mañana se escribe otra página.'; }
+  } else { when = 'Listo por hoy'; readout = 'buenas noches'; head = 'Terminaste el día. A dormir a las <em>10.</em>'; sub = 'Mañana se escribe otra página.'; }
   const showSleep = !day.sleep && dismissed('sleep-' + k);
+  const fi = focus ? plan.indexOf(focus.b) : -1;
+  const after = fi < 0 ? [] : plan.slice(fi + 1).filter((b) => b.kind !== 'sueno').slice(0, 3);
   $('view').innerHTML = `
-    <div class="dial"><svg viewBox="0 0 300 300" role="img" aria-label="Tu día en un reloj de 24 horas">${dialSVG(plan, h, focus && focus.b.id, day.done)}</svg>
-      <div class="center"><span class="when serif">${esc(when)}</span><span class="what serif">${esc(what)}</span></div></div>
-    <div class="legend">${legendHTML(plan)}</div>
-    <h1 class="serif">${head}</h1><p class="sub serif">${esc(sub)}</p>
+    <div class="hero">
+      <div class="dial"><svg viewBox="0 0 200 200" role="img" aria-label="Tu día en un reloj de 24 horas; son las ${hm(h)}">${dialSVG(plan, h, focus && focus.b.id, day.done)}</svg>
+        <div class="center" aria-hidden="true"><span class="clock">${hm(h)}</span><span class="in">${esc(readout)}</span></div></div>
+      <div><span class="when">${esc(when)}</span><h1>${head}</h1><p class="sub serif">${esc(sub)}</p></div>
+    </div>
     <div class="actions">${btn}<span class="count">${n} de ${tr.length} bloques<br>cumplidos hoy</span></div>
-    ${showSleep ? `<div class="card"><p class="serif">¿Cómo dormiste anoche?</p><div class="scale" role="group" aria-label="Calidad del sueño del 1 al 5">${[1, 2, 3, 4, 5].map((v) => `<button type="button" data-sleep="${v}" aria-pressed="${day.sleep === v}">${v}</button>`).join('')}</div></div>` : ''}
-    <p class="label">El día, en orden</p>
-    ${plan.map((b) => rowHTML(b, day, focus && focus.b.id === b.id)).join('')}`;
+    ${showSleep ? `<div class="card sleep"><p class="serif">¿Cómo dormiste?</p><div class="scale" role="group" aria-label="Calidad del sueño del 1 al 5">${[1, 2, 3, 4, 5].map((v) => `<button type="button" data-sleep="${v}" aria-pressed="${day.sleep === v}">${v}</button>`).join('')}</div></div>` : ''}
+    ${after.length ? `<p class="label">Después</p>${after.map((b) => rowHTML(b, day, false)).join('')}` : ''}
+    <button type="button" class="more" data-act="hoy-all" aria-expanded="${hoyAll}">${hoyAll ? 'Ocultar el día completo' : `Ver el día completo · ${plan.length} bloques`}${CHEV}</button>
+    ${hoyAll ? `<div class="legend">${legendHTML(plan)}</div><div style="margin-top:var(--s2)">${plan.map((b) => rowHTML(b, day, focus && focus.b.id === b.id)).join('')}</div>` : ''}`;
 }
 function rowHTML(b, day, isNow, past, noLinks) {
   const done = !!day.done[b.id];
-  const cls = ['row', done ? 'done' : '', isNow ? 'now' : ''].join(' ');
+  const cls = ['row', done ? 'done' : '', isNow ? 'now' : '', b.kind === 'cuidado' ? 'quiet' : ''].join(' ');
   const href = noLinks ? '' : actHref(b);
   const left = `<span class="t serif">${hm(b.s)}</span><span class="n"><b class="serif">${esc(b.title)}</b><small>${esc(b.sub)}${past && b.track && !done ? ' · no se hizo' : ''}</small></span>`;
-  const main = href ? `<a href="${href}" style="display:flex;align-items:center;gap:12px;flex:1;color:inherit;text-decoration:none;min-height:44px">${left}<span class="go">Abrir</span></a>` : `<span style="display:flex;align-items:center;gap:12px;flex:1">${left}</span>`;
-  const mark = b.track ? `<button type="button" class="mk" data-toggle="${b.id}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} ${esc(b.title)}" style="width:44px;height:44px;border:0;background:none;display:grid;place-items:center"><span class="m" style="pointer-events:none">${done ? '✓' : ''}</span></button>` : '<span style="width:44px"></span>';
+  const main = href ? `<a class="main" href="${href}">${left}<span class="go">Abrir</span></a>` : `<span class="main">${left}</span>`;
+  const mark = b.track ? `<button type="button" class="mk" data-toggle="${b.id}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} ${esc(b.title)}"><span class="m">${done ? '✓' : ''}</span></button>` : '<span class="gap"></span>';
   return `<div class="${cls}">${main}${mark}</div>`;
 }
 
@@ -215,6 +234,9 @@ function lastSets(type, d) {
   for (const k of keys) { const s = S.days[k].ses && S.days[k].ses.main; if (s && s.type === type && s.sets) return s.sets; }
   return {};
 }
+// Video de apoyo (Higgsfield): solo si existe el archivo en media.js; si no, no se muestra nada.
+const MEDIA_FUERZA = (window.MEDIA && window.MEDIA.fuerza) || {}, MEDIA_BOXEO = (window.MEDIA && window.MEDIA.boxeo) || {};
+const clipHTML = (src, label) => (src ? `<video class="clip" src="${esc(src)}" width="340" height="340" muted loop playsinline autoplay preload="metadata" onerror="this.hidden=true" aria-label="${esc(label)}"></video>` : '');
 const elapsed = () => (sess.acc + (sess.runStart ? Date.now() - sess.runStart : 0)) / 1000;
 // La sesión en curso se guarda en el teléfono a cada toque: si iOS cierra la app, se recupera al volver.
 const SESS_KEY = 'bitacora-sesion';
@@ -250,15 +272,15 @@ function sessionRing() {
   let svg = `<circle cx="145" cy="145" r="${R}" fill="none" stroke="var(--line)" stroke-width="14"/>`, big, top, low;
   if (p.rounds) {
     const n = p.rounds, seg = 360 / n, cyc = 240, r = Math.min(n, Math.floor(e / cyc) + 1), inC = e - (r - 1) * cyc, work = inC < 180;
-    for (let i = 0; i < n; i++) { const a = i * seg + 3, z = (i + 1) * seg - 3; svg += `<path d="${arc(a, z)}" fill="none" stroke="${i < r - 1 ? 'var(--ink)' : 'var(--line)'}" stroke-width="14"/>`; if (i === r - 1) { const fr = Math.min(1, inC / cyc); if (fr > 0.003) svg += `<path d="${arc(a, a + (z - a) * fr)}" fill="none" stroke="var(--red)" stroke-width="14"/>`; } }
+    for (let i = 0; i < n; i++) { const a = i * seg + 3, z = (i + 1) * seg - 3; svg += `<path d="${arc(a, z)}" fill="none" stroke="${i < r - 1 ? 'var(--ink)' : 'var(--line)'}" stroke-width="14"/>`; if (i === r - 1) { const fr = Math.min(1, inC / cyc); if (fr > 0.003) svg += `<path d="${arc(a, a + (z - a) * fr)}" fill="none" stroke="var(--accent)" stroke-width="14"/>`; } }
     top = `Round ${r} de ${n}`; big = fmtMin(work ? 180 - inC : cyc - inC); low = e >= total ? 'rounds terminados' : work ? 'trabajo' : 'descanso';
   } else if (p.strength) {
     const totalSets = sess.list.reduce((a, x) => a + x[1], 0), doneSets = Object.values(sess.sets).reduce((a, x) => a + x.filter((s) => s && s.ok).length, 0), fr = totalSets ? doneSets / totalSets : 0;
-    if (fr > 0.003) svg += `<path d="${arc(0, Math.min(359.9, 360 * fr))}" fill="none" stroke="var(--red)" stroke-width="14"/>`;
+    if (fr > 0.003) svg += `<path d="${arc(0, Math.min(359.9, 360 * fr))}" fill="none" stroke="var(--accent)" stroke-width="14"/>`;
     top = `${doneSets} de ${totalSets} series`; big = fmtMin(e); low = sess.rest ? `descanso ${fmtMin(Math.max(0, 90 - (Date.now() - sess.rest) / 1000))}` : 'tiempo de sesión';
   } else {
     const fr = Math.min(1, e / total);
-    if (fr > 0.003) svg += `<path d="${arc(0, Math.min(359.9, 360 * fr))}" fill="none" stroke="var(--red)" stroke-width="14"/>`;
+    if (fr > 0.003) svg += `<path d="${arc(0, Math.min(359.9, 360 * fr))}" fill="none" stroke="var(--accent)" stroke-width="14"/>`;
     top = p.name; big = fmtMin(Math.max(0, total - e)); low = e >= total ? '¡tiempo!' : `de ${p.min} min`;
   }
   return { svg, top, big, low };
@@ -269,10 +291,10 @@ function renderSesion() {
   let extra = '';
   if (p.strength) extra = sess.list.map(([name, sets, reps], ei) => {
     const prev = sess.prev[name] || [], cur = sess.sets[name] || [];
-    return `<div class="ex"><b class="serif">${esc(name)}</b><small>${sets} × ${esc(reps)}${prev.length ? ' · la vez pasada: ' + prev.filter(Boolean).map((s) => `${esc(s.w || '—')}×${esc(s.r || '—')}`).join(', ') : ''}</small>
+    return `<div class="ex"><b class="serif">${esc(name)}</b><small>${sets} × ${esc(reps)}${prev.length ? ' · la vez pasada: ' + prev.filter(Boolean).map((s) => `${esc(s.w || '—')}×${esc(s.r || '—')}`).join(', ') : ''}</small>${clipHTML(MEDIA_FUERZA[name], name)}
       ${Array.from({ length: sets }, (_, si) => { const s = cur[si] || {}; return `<div class="set"><span class="serif">${si + 1}</span><label class="sr" for="w${ei}-${si}">Peso en libras</label><input id="w${ei}-${si}" inputmode="decimal" placeholder="lb" value="${esc(s.w || '')}" data-ex="${esc(name)}" data-si="${si}" data-f="w"><label class="sr" for="r${ei}-${si}">Repeticiones</label><input id="r${ei}-${si}" inputmode="numeric" placeholder="reps" value="${esc(s.r || '')}" data-ex="${esc(name)}" data-si="${si}" data-f="r"><button type="button" class="ok" aria-pressed="${!!s.ok}" aria-label="Serie hecha" data-ex="${esc(name)}" data-si="${si}" data-f="ok">✓</button></div>`; }).join('')}</div>`;
   }).join('');
-  if (p.data) extra = `<p class="label">Tareas</p>${sess.tasks.map((t, i) => `<div class="row${sess.checks[i] ? ' done' : ''}"><span class="n"><b class="serif" style="font-size:17px">${esc(t)}</b></span><button type="button" data-check="${i}" aria-pressed="${!!sess.checks[i]}" aria-label="Tarea hecha" style="width:44px;height:44px;border:0;background:none;display:grid;place-items:center"><span class="m" style="pointer-events:none">${sess.checks[i] ? '✓' : ''}</span></button></div>`).join('')}
+  if (p.data) extra = `<p class="label">Tareas</p>${sess.tasks.map((t, i) => `<div class="row${sess.checks[i] ? ' done' : ''}"><span class="n"><b class="serif" style="font-size:17px">${esc(t)}</b></span><button type="button" class="mk" data-check="${i}" aria-pressed="${!!sess.checks[i]}" aria-label="Tarea hecha"><span class="m">${sess.checks[i] ? '✓' : ''}</span></button></div>`).join('')}
     <p class="label">Notas y preguntas</p><label class="sr" for="sNotes">Notas</label><textarea id="sNotes" placeholder="Lo que entendiste, lo que no y lo que vas a verificar">${esc(sess.notes)}</textarea>
     <div class="actions"><button class="btn ghost" type="button" data-ask="datos">Preguntarle a Claude</button></div><div class="reply serif" id="sReply" aria-live="polite">${sess.reply ? '<span class="who">Coach</span>' + esc(sess.reply) : ''}</div>`;
   if (p.writing) extra = `<label class="sr" for="sText">Tu diario en inglés</label><textarea id="sText" placeholder="Today I…">${esc(sess.text)}</textarea>
@@ -280,15 +302,15 @@ function renderSesion() {
   if (p.reading) extra = `<p class="label">Palabras nuevas</p><label class="sr" for="sText">Palabras nuevas</label><textarea id="sText" style="min-height:110px" placeholder="Una por línea">${esc(sess.text)}</textarea>
     <div class="actions"><button class="btn ghost" type="button" data-ask="lectura">Explícame estas palabras</button></div><div class="reply serif" id="sReply" aria-live="polite">${sess.reply ? '<span class="who">Coach</span>' + esc(sess.reply) : ''}</div>`;
   const last = sess.idx === sess.parts.length - 1;
-  const ending = sess.ending ? `<div class="card"><p class="serif">${sess.entreno ? '¿Qué tan dura fue la sesión?' : '¿Terminamos?'}</p>${sess.entreno ? `<div class="scale" role="group" aria-label="Esfuerzo del 1 al 10">${Array.from({ length: 10 }, (_, i) => `<button type="button" data-effort="${i + 1}" aria-pressed="${sess.effort === i + 1}">${i + 1}</button>`).join('')}</div>` : ''}<div class="actions"><button class="btn red" type="button" data-act="save">Guardar y volver</button><button class="btn ghost" type="button" data-act="unend">Seguir</button></div></div>` : '';
+  const ending = sess.ending ? `<div class="card"><p class="serif">${sess.entreno ? '¿Qué tan dura fue la sesión?' : '¿Terminamos?'}</p>${sess.entreno ? `<div class="scale" role="group" aria-label="Esfuerzo del 1 al 10">${Array.from({ length: 10 }, (_, i) => `<button type="button" data-effort="${i + 1}" aria-pressed="${sess.effort === i + 1}">${i + 1}</button>`).join('')}</div>` : ''}<div class="actions"><button class="btn accent" type="button" data-act="save">Guardar y volver</button><button class="btn ghost" type="button" data-act="unend">Seguir</button></div></div>` : '';
   $('view').innerHTML = `
-    <div class="actions" style="margin-top:12px;justify-content:space-between"><a href="#hoy" class="count" style="min-height:44px;display:flex;align-items:center">← Hoy</a><span class="count">${esc(sess.subtitle)}</span></div>
+    <div class="sesbar"><a href="#hoy" class="count">← Hoy</a><span class="count">${esc(sess.subtitle)}</span></div>
     <h2 class="serif">${esc(sess.title)}</h2>
     <div class="parts">${partsHTML}</div>
-    <div class="dial" style="width:min(100%,290px)"><svg id="sRing" viewBox="0 0 290 290" role="img" aria-label="Temporizador">${ring.svg}</svg>
-      <div class="center" style="inset:22%"><span class="when serif" id="sTop">${esc(ring.top)}</span><span class="big serif" id="sBig">${ring.big}</span><span class="count" id="sLow">${esc(ring.low)}</span></div></div>
+    <div class="ring"><svg id="sRing" viewBox="0 0 290 290" role="img" aria-label="Temporizador">${ring.svg}</svg>
+      <div class="center"><span class="when" id="sTop">${esc(ring.top)}</span><span class="big" id="sBig">${ring.big}</span><span class="count" id="sLow">${esc(ring.low)}</span></div></div>
     <div class="actions"><button class="btn wide" type="button" data-act="play">${sess.runStart ? 'Pausar' : sess.acc ? 'Seguir' : 'Iniciar'}</button>${p.strength ? '<button class="btn ghost" type="button" data-act="rest">Descanso 90 s</button>' : ''}<button class="btn ghost" type="button" data-act="${last ? 'end' : 'next'}">${last ? 'Terminar' : 'Siguiente parte'}</button></div>
-    <p class="label">${esc(p.name)} · ${p.min} min</p>${p.body}${extra}${ending}`;
+    <p class="label">${esc(p.name)} · ${p.min} min</p>${sess.type === 'boxeo' && p.name === 'Técnica' ? clipHTML(MEDIA_BOXEO[progWeek(fromKey(sess.dayKey)) - 1], 'Técnica de la semana') : ''}${p.body}${extra}${ending}`;
 }
 function tickSession() {
   if (!sess || !(location.hash || '').startsWith('#sesion-')) { clearInterval(tick); return; }
@@ -338,7 +360,7 @@ function renderSemana() {
   $('view').innerHTML = `
     <h1 class="serif">${totN ? `${doneN <= 10 ? word[doneN] || '0' : doneN} de ${totN} bloques <em>hasta hoy.</em>` : 'La semana empieza.'}</h1>
     <p class="sub serif">${progLabel(today)} · ${days[0].getDate()}${days[0].getMonth() !== days[6].getMonth() ? ' de ' + MONTHS[days[0].getMonth()] : ''} – ${days[6].getDate()} de ${MONTHS[days[6].getMonth()]}</p>
-    <div class="days">${days.map((d, i) => { const r = ratio(d), isT = +d === +today, s = i === weekSel; return `<button type="button" data-wsel="${i}" aria-pressed="${s}" aria-label="${DAYS[d.getDay()]} ${d.getDate()}"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="${s ? 'var(--ink)' : 'none'}" stroke="var(--line)" stroke-width="3"/><circle cx="20" cy="20" r="16" fill="none" stroke="${isT ? 'var(--red)' : 'var(--ink)'}" stroke-width="3" stroke-dasharray="${f1(c * r)} ${f1(c)}" transform="rotate(-90 20 20)"/><text x="20" y="25" text-anchor="middle" font-size="14" fill="${s ? 'var(--bg)' : 'var(--ink)'}" font-family="'New York',ui-serif,Newsreader,Georgia,serif">${d.getDate()}</text></svg><small>${DAYS[d.getDay()][0].toUpperCase()}</small></button>`; }).join('')}</div>
+    <div class="days">${days.map((d, i) => { const r = ratio(d), isT = +d === +today, s = i === weekSel; return `<button type="button" data-wsel="${i}" aria-pressed="${s}" aria-label="${DAYS[d.getDay()]} ${d.getDate()}"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="${s ? 'var(--ink)' : 'none'}" stroke="var(--line)" stroke-width="3"/><circle cx="20" cy="20" r="16" fill="none" stroke="${isT ? 'var(--accent)' : 'var(--ink)'}" stroke-width="3" stroke-dasharray="${f1(c * r)} ${f1(c)}" transform="rotate(-90 20 20)"/><text x="20" y="25" text-anchor="middle" font-size="14" fill="${s ? 'var(--bg)' : 'var(--ink)'}" style="font-family:var(--serif)">${d.getDate()}</text></svg><small>${DAYS[d.getDay()][0].toUpperCase()}</small></button>`; }).join('')}</div>
     <p class="label">${DAYS[sel.getDay()]}${+sel === +today ? ' · hoy' : ''}</p>
     ${plan.filter((b) => b.kind !== 'sueno').map((b) => rowHTML(b, day, false, sel < today, +sel !== +today)).join('')}
     ${day.sleep ? `<p class="count">Sueño: ${day.sleep} de 5</p>` : ''}`;
@@ -347,26 +369,27 @@ function renderSemana() {
 // ───────── Mesa ─────────
 const R = (code) => RECETAS.find((r) => r.code === code);
 function menuFor(d) { const w = d.getDay(); if (w < 1 || w > 5) return null; return MENU[menuWeek(d) * 5 + (w - 1)]; }
+const MEDIA_RECETAS = (window.MEDIA && window.MEDIA.recetas) || {};
 function recipeHTML(code, open) {
   const r = R(code); if (!r) return '';
-  return `<details class="recipe" ${open ? 'open' : ''}><summary class="serif" style="font-size:18px;cursor:pointer;min-height:44px;display:flex;align-items:center">${esc(code)} · ${esc(r.name)}</summary><p class="count">${esc(r.yield)}</p><p class="label">Ingredientes</p><ul>${r.ing.map((i) => `<li>${esc(i)}</li>`).join('')}</ul><p class="label">Pasos</p><ol>${r.steps.map((i) => `<li>${esc(i)}</li>`).join('')}</ol>${r.note ? `<p class="sub serif">${esc(r.note)}</p>` : ''}</details>`;
+  return `<details class="recipe" ${open ? 'open' : ''}><summary>${esc(code)} · ${esc(r.name)}</summary>${MEDIA_RECETAS[code] ? `<img class="photo" src="${esc(MEDIA_RECETAS[code])}" width="800" height="602" loading="lazy" decoding="async" alt="${esc(r.name)}">` : ''}<p class="count">${esc(r.yield)}</p><p class="label">Ingredientes</p><ul>${r.ing.map((i) => `<li>${esc(i)}</li>`).join('')}</ul><p class="label">Pasos</p><ol>${r.steps.map((i) => `<li>${esc(i)}</li>`).join('')}</ol>${r.note ? `<p class="sub serif">${esc(r.note)}</p>` : ''}</details>`;
 }
 function renderMesa() {
   const now = new Date(), k = key(now), day = getDay(k), m = menuFor(now), wk = menuWeek(now) + 1, plan = dayPlan(now), cocina = plan.find((b) => b.id === 'cocina'), cena = plan.find((b) => b.id === 'cena');
-  const plate = `<svg role="img" aria-label="El plato: mitad verdura, un cuarto proteína, un cuarto leguminosa" width="130" height="130" viewBox="0 0 150 150" style="flex:none"><circle cx="75" cy="75" r="70" fill="none" stroke="var(--line)"/><path d="M75 15 A60 60 0 0 1 75 135 L75 75 Z" fill="var(--slate)"/><path d="M75 135 A60 60 0 0 1 15 75 L75 75 Z" fill="var(--red)"/><path d="M15 75 A60 60 0 0 1 75 15 L75 75 Z" fill="var(--ochre)"/><line x1="75" y1="15" x2="75" y2="135" stroke="var(--bg)" stroke-width="2"/><line x1="15" y1="75" x2="75" y2="75" stroke="var(--bg)" stroke-width="2"/></svg>`;
+  const plate = `<svg role="img" aria-label="El plato: mitad verdura, un cuarto proteína, un cuarto leguminosa" width="96" height="96" viewBox="0 0 150 150" style="flex:none"><circle cx="75" cy="75" r="70" fill="none" stroke="var(--line)"/><path d="M75 15 A60 60 0 0 1 75 135 L75 75 Z" fill="var(--slate)"/><path d="M75 135 A60 60 0 0 1 15 75 L75 75 Z" fill="var(--accent)"/><path d="M15 75 A60 60 0 0 1 75 15 L75 75 Z" fill="var(--ochre)"/><line x1="75" y1="15" x2="75" y2="135" stroke="var(--bg)" stroke-width="2"/><line x1="15" y1="75" x2="75" y2="75" stroke="var(--bg)" stroke-width="2"/></svg>`;
   const main = m ? R(m[0]) : null, side = m ? R(m[1]) : null;
   const c = day.comida;
   $('view').innerHTML = `
-    <p class="count" style="margin-top:14px">Desayuno de las 5:15 · muffins de huevo del domingo</p>
     ${m ? `<h1 class="serif">Esta noche, <em>${esc(main.name.split(' con ')[0].toLowerCase())}</em> con ${esc(side.name.split(' con ')[0].toLowerCase())}.</h1><p class="sub serif">${m[0]} + ${m[1]} · a la estufa ${cocina ? hm(cocina.s) : ''} · a la mesa ${cena ? hm(cena.s) : ''} · menú semana ${wk} de 2</p>` :
       `<h1 class="serif">Fin de semana, <em>sin menú fijo.</em></h1><p class="sub serif">Usa el método del plato con lo que tengas, o adelanta los desayunos del domingo.</p>`}
-    <div style="display:flex;gap:16px;align-items:center;margin-top:16px">${plate}<div class="serif" style="display:flex;flex-direction:column;gap:6px;font-size:17px"><span><span style="color:var(--slate)">●</span> Mitad verdura</span><span><span style="color:var(--red)">●</span> Un cuarto proteína, tu palma</span><span><span style="color:var(--ochre)">●</span> Un cuarto leguminosa o arroz</span></div></div>
-    ${m ? recipeHTML(m[0], false) + recipeHTML(m[1], false) : ''}
+    ${m ? `<div class="card"><div class="today">${MEDIA_RECETAS[m[0]] ? `<img class="thumb" src="${esc(MEDIA_RECETAS[m[0]])}" width="72" height="72" loading="lazy" decoding="async" alt="${esc(main.name)}">` : ''}<div><small>Plato fuerte</small><b>${esc(main.name)}</b><small>Complemento: ${esc(side.name)}</small></div></div>${recipeHTML(m[0], false)}${recipeHTML(m[1], false)}</div>` : ''}
     <p class="label">Después de cenar</p>
-    <div class="actions" style="margin-top:6px"><button class="btn wide ${c && c.ok === true ? '' : 'ghost'}" type="button" data-food="ok">Seguí el menú</button><button class="btn wide ${c && c.ok === false ? 'red' : 'ghost'}" type="button" data-food="off">Me salí</button></div>
+    <div class="actions" style="margin-top:var(--s2)"><button class="btn wide ${c && c.ok === true ? '' : 'ghost'}" type="button" data-food="ok">Seguí el menú</button><button class="btn wide ${c && c.ok === false ? 'accent' : 'ghost'}" type="button" data-food="off">Me salí</button></div>
     ${c && c.ok === false ? `<label class="sr" for="foodNote">Qué comiste</label><input class="field" id="foodNote" placeholder="¿Qué comiste? Una línea basta" value="${esc(c.nota || '')}">` : ''}
+    <p class="label">El plato</p><div class="plate">${plate}<div><span><span style="color:var(--slate)">●</span> Mitad verdura</span><span><span style="color:var(--accent)">●</span> Un cuarto proteína, tu palma</span><span><span style="color:var(--ochre)">●</span> Un cuarto leguminosa o arroz</span></div></div>
+    <p class="count" style="margin-top:var(--s2)">Desayuno de las 5:15 · muffins de huevo del domingo</p>
     <p class="label">El menú de dos semanas</p>
-    ${MENU.map((x, i) => `<details class="recipe"><summary class="menu-row" style="cursor:pointer"><b class="serif">${esc(R(x[0]).name.split(' con ')[0])} + ${esc(R(x[1]).name.split(' con ')[0].toLowerCase())}</b><small>S${i < 5 ? 1 : 2} · ${DAYS[(i % 5) + 1]}</small></summary>${recipeHTML(x[0], true)}${recipeHTML(x[1], true)}</details>`).join('')}
+    ${MENU.map((x, i) => `<details class="recipe"><summary class="menu-row"><b class="serif">${esc(R(x[0]).name.split(' con ')[0])} + ${esc(R(x[1]).name.split(' con ')[0].toLowerCase())}</b><small>S${i < 5 ? 1 : 2} · ${DAYS[(i % 5) + 1]}</small></summary>${recipeHTML(x[0], true)}${recipeHTML(x[1], true)}</details>`).join('')}
     <p class="label">Todo el recetario</p>
     ${RECETAS.map((r) => recipeHTML(r.code, false)).join('')}
     ${compraHTML(now)}`;
@@ -387,8 +410,8 @@ function compraHTML(d) {
   if (!window.COMPRA) return '';
   const v = compraState(d);
   return `<p class="label">Lista de compra de dos semanas</p>
-    <details class="recipe" id="compra" ${compraOpen ? 'open' : ''}><summary class="serif" style="font-size:18px;cursor:pointer;min-height:44px;display:flex;align-items:center">Lista del súper · <span id="compraN" style="margin-left:6px">${compraCount(v)}</span></summary>
-    ${COMPRA.secciones.map(([sec, items], si) => `<p class="label">${esc(sec)}</p>${items.map(([name, qty, uso], ii) => { const id = si + '-' + ii, ok = !!v.checked[id]; return `<label class="row${ok ? ' done' : ''}" style="cursor:pointer"><input type="checkbox" data-compra="${id}" ${ok ? 'checked' : ''} style="width:22px;height:22px;flex:none;accent-color:var(--ink)"><span class="n"><b class="serif" style="font-size:17px">${esc(name)}</b>${qty || uso ? `<small>${esc([qty, uso].filter(Boolean).join(' · '))}</small>` : ''}</span></label>`; }).join('')}`).join('')}
+    <details class="recipe" id="compra" ${compraOpen ? 'open' : ''}><summary>Lista del súper · <span id="compraN" style="margin-left:6px">${compraCount(v)}</span></summary>
+    ${COMPRA.secciones.map(([sec, items], si) => `<p class="label">${esc(sec)}</p>${items.map(([name, qty, uso], ii) => { const id = si + '-' + ii, ok = !!v.checked[id]; return `<label class="row${ok ? ' done' : ''}" style="cursor:pointer"><input type="checkbox" data-compra="${id}" ${ok ? 'checked' : ''} class="chk"><span class="n"><b class="serif" style="font-size:17px">${esc(name)}</b>${qty || uso ? `<small>${esc([qty, uso].filter(Boolean).join(' · '))}</small>` : ''}</span></label>`; }).join('')}`).join('')}
     <p class="label">Notas</p><ul>${COMPRA.notas.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
     <div class="actions"><button class="btn ghost" type="button" data-act="compra-reset">Empezar la lista de nuevo</button></div></details>`;
 }
@@ -404,7 +427,7 @@ function renderAvance() {
     plan.forEach((b) => { if (!day.done || !day.done[b.id]) return;
       if (b.act === 'boxeo') counts.boxeo++; else if (b.act === 'fuerte' || b.act === 'ligera') counts.fuerza++; else if (b.act === 'datos') counts.datos++; else if (b.act === 'diario' || b.act === 'lectura') counts.ingles++; });
   });
-  const skills = [['Boxeo', 'var(--red)', counts.boxeo / PLAN_TOTAL.boxeo, 66], ['Fuerza', 'var(--ink)', counts.fuerza / PLAN_TOTAL.fuerza, 53], ['Inglés', 'var(--slate)', counts.ingles / PLAN_TOTAL.ingles, 40], ['Datos', 'var(--olive)', counts.datos / PLAN_TOTAL.datos, 27]];
+  const skills = [['Boxeo', 'var(--accent)', counts.boxeo / PLAN_TOTAL.boxeo, 66], ['Fuerza', 'var(--ink)', counts.fuerza / PLAN_TOTAL.fuerza, 53], ['Inglés', 'var(--slate)', counts.ingles / PLAN_TOTAL.ingles, 40], ['Datos', 'var(--olive)', counts.datos / PLAN_TOTAL.datos, 27]];
   const rings = skills.map(([, col, p, r]) => { const c = 2 * Math.PI * r; return `<circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="75" cy="75" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-dasharray="${f1(c * Math.min(1, p))} ${f1(c)}" transform="rotate(-90 75 75)"/>`; }).join('');
   const grid = Array.from({ length: 84 }, (_, i) => { const col = i % 12, row = Math.floor(i / 12), n = col * 7 + row, d = addDays(START, n); let cls = ''; if (d <= today) { const r = ratio(d); cls = r >= 1 ? 'c' : r > 0 ? 'p' : d < today ? 'n' : ''; } if (+d === +today) cls += ' h'; return `<span class="${cls}" title="${d.getDate()} ${MONTHS[d.getMonth()]}"></span>`; }).join('');
   const pesos = (S.perfil.pesos || []).filter((p) => p.peso).sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
@@ -413,19 +436,19 @@ function renderAvance() {
     const vals = pesos.map((p) => +p.peso), mn = Math.min(...vals), mx = Math.max(...vals), sp = mx - mn || 1, W = 300, H = 70;
     const pts = vals.map((v, i) => `${f1(10 + i * (W - 20) / (vals.length - 1))},${f1(10 + (mx - v) / sp * (H - 20))}`).join(' ');
     const diff = vals[vals.length - 1] - vals[0];
-    pesoHTML = `<p class="serif" style="font-size:18px;margin:4px 0">${diff <= 0 ? '−' : '+'}${Math.abs(diff).toFixed(1)} lb desde el primer registro</p><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Peso semanal"><polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${pts.split(' ').pop().split(',')[0]}" cy="${pts.split(' ').pop().split(',')[1]}" r="4" fill="var(--red)"/></svg>`;
-  } else if (pesos.length === 1) pesoHTML = `<p class="serif" style="font-size:18px;margin:4px 0">Primer registro: ${esc(pesos[0].peso)} lb. La línea aparece con el segundo.</p>`;
+    pesoHTML = `<p class="big-line">${diff <= 0 ? '−' : '+'}${Math.abs(diff).toFixed(1)} lb desde el primer registro</p><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Peso semanal"><polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${pts.split(' ').pop().split(',')[0]}" cy="${pts.split(' ').pop().split(',')[1]}" r="4" fill="var(--accent)"/></svg>`;
+  } else if (pesos.length === 1) pesoHTML = `<p class="big-line">Primer registro: ${esc(pesos[0].peso)} lb. La línea aparece con el segundo.</p>`;
   const last7 = Array.from({ length: 7 }, (_, i) => S.days[key(addDays(today, -i))]).filter((d) => d && d.sleep);
   const sleepAvg = last7.length ? (last7.reduce((a, d) => a + d.sleep, 0) / last7.length).toFixed(1) : null;
   $('view').innerHTML = `
     <h1 class="serif">${pd < 1 ? `Faltan ${1 - pd} días. <em>Esto es el ensayo.</em>` : pd > 84 ? 'Programa completo. <em>Doce semanas recorridas.</em>' : `Vas en la semana ${progWeek(today)}. <em>${pd >= 77 ? 'La recta final.' : pd >= 56 ? 'Dos tercios del camino.' : pd >= 28 ? 'Un tercio del camino.' : 'El arranque.'}</em>`}</h1>
-    <div style="display:flex;align-items:center;gap:16px;margin-top:16px"><svg width="150" height="150" viewBox="0 0 150 150" role="img" aria-label="Avance por habilidad" style="flex:none">${rings}</svg>
-      <div style="flex:1">${skills.map(([n, col, p]) => `<div class="skill"><span><i style="background:${col}"></i>${n}</span><b class="serif" style="font-weight:400;font-size:18px">${Math.round(Math.min(1, p) * 100)}%</b></div>`).join('')}</div></div>
+    <div class="split"><svg width="136" height="136" viewBox="0 0 150 150" role="img" aria-label="Avance por habilidad" style="flex:none">${rings}</svg>
+      <div style="flex:1">${skills.map(([n, col, p]) => `<div class="skill"><span><i style="background:${col}"></i>${n}</span><b>${Math.round(Math.min(1, p) * 100)}%</b></div>`).join('')}</div></div>
     <p class="count" style="margin-top:8px">Sesiones hechas sobre las del programa de 12 semanas.</p>
     <p class="label">Los 84 días</p><div class="grid84" role="img" aria-label="Días del programa">${grid}</div>
-    <p class="count" style="margin-top:8px">Negro: cumplido · medio: parcial · gris: no hecho · aro rojo: hoy</p>
+    <p class="count" style="margin-top:8px">Lleno: cumplido · medio: parcial · gris: no hecho · aro naranja: hoy</p>
     <p class="label">Peso</p>${pesoHTML}
-    <p class="label">Sueño</p><p class="serif" style="font-size:18px;margin:4px 0">${sleepAvg ? `Promedio de ${sleepAvg} de 5 en los últimos días registrados.` : 'Responde cada mañana cómo dormiste y aquí verás el promedio.'}</p>
+    <p class="label">Sueño</p><p class="big-line">${sleepAvg ? `Promedio de ${sleepAvg} de 5 en los últimos días registrados.` : 'Responde cada mañana cómo dormiste y aquí verás el promedio.'}</p>
     <p class="label">Respaldo</p><p class="sub serif">Tus registros viven solo en este teléfono. Copia el respaldo de vez en cuando y guárdalo en Notas o mándatelo por correo.</p>
     <div class="actions"><button class="btn ghost" type="button" data-act="backup-copy">Copiar respaldo</button><button class="btn ghost" type="button" data-act="backup-restore">Restaurar respaldo</button></div>
     <div id="backupBox" aria-live="polite"></div>`;
@@ -498,7 +521,7 @@ function renderCoach() {
     <div class="actions"><button class="btn ghost" type="button" data-act="medidas">Guardar medidas</button></div>
     <div class="chips"><button type="button" data-chip="resumen">Resumen de la semana</button><button type="button" data-chip="ajustes">¿Qué ajusto?</button><button type="button" data-chip="ingles" aria-pressed="${S.chatMode === 'ingles'}">${S.chatMode === 'ingles' ? 'Volver al español' : 'Practicar inglés'}</button></div>
     <div class="msgs" id="msgs" aria-live="polite">${S.chat.map((m) => m.role === 'user' ? `<div class="msg me">${esc(m.content)}</div>` : `<div class="msg"><span class="who">Coach</span><p class="serif">${esc(m.content)}</p></div>`).join('')}</div>
-    <form class="composer" id="composer"><label class="sr" for="msgIn">Mensaje para el coach</label><textarea id="msgIn" rows="1" placeholder="${S.chatMode === 'ingles' ? 'Write in English…' : 'Escribe…'}"></textarea><button class="btn red" type="submit" aria-label="Enviar" style="width:50px;padding:0;flex:none">↑</button></form>`;
+    <form class="composer" id="composer"><label class="sr" for="msgIn">Mensaje para el coach</label><textarea id="msgIn" rows="1" placeholder="${S.chatMode === 'ingles' ? 'Write in English…' : 'Escribe…'}"></textarea><button class="btn accent" type="submit" aria-label="Enviar">↑</button></form>`;
 }
 async function coachSend(text, hidden) {
   const sys = S.chatMode === 'ingles'
@@ -543,7 +566,7 @@ function checkPrompts() {
   if (sheet || (location.hash || '').startsWith('#sesion-')) return;
   const now = new Date(), k = key(now), h = now.getHours() + now.getMinutes() / 60, day = getDay(k);
   if (h >= 3 && h < 21 && !day.sleep && !dismissed('sleep-' + k)) {
-    showSheet(`<h3 class="serif" id="sheetTitle">${h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'}. <em style="color:var(--red)">¿Qué tal dormiste?</em></h3><p class="sub serif">Del 1, muy mal, al 5, de maravilla.</p>
+    showSheet(`<h3 class="serif" id="sheetTitle">${h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'}. <em>¿Qué tal dormiste?</em></h3><p class="sub serif">Del 1, muy mal, al 5, de maravilla.</p>
       <div class="scale" role="group" aria-label="Calidad del sueño">${[1, 2, 3, 4, 5].map((v) => `<button type="button" data-ssleep="${v}">${v}</button>`).join('')}</div>
       <div class="actions"><button class="btn ghost wide" type="button" data-sclose="sleep-${k}">Ahora no</button></div>`, 'sleep');
     return;
@@ -554,11 +577,11 @@ function checkPrompts() {
 }
 function openCierre(dk) {
   const tday = getDay(dk), isToday = dk === key(new Date()), sel = (tday._sel = tday._sel || {});
-  showSheet(`<h3 class="serif" id="sheetTitle">${isToday ? 'Cierre del día.' : 'Antes de empezar, sobre ayer.'} <em style="color:var(--red)">¿Algo fue distinto?</em></h3>
+  showSheet(`<h3 class="serif" id="sheetTitle">${isToday ? 'Cierre del día.' : 'Antes de empezar, sobre ayer.'} <em>¿Algo fue distinto?</em></h3>
     <p class="sub serif">Marca lo que cambió; si todo salió según el plan, toca «Sin cambios».</p>
     <div class="opts">${CAMBIOS.map((c, i) => `<button type="button" data-scambio="${i}" aria-pressed="${!!sel[i]}">${c}</button>`).join('')}</div>
     <label class="sr" for="cierreNota">Detalle</label><input class="field" id="cierreNota" placeholder="Detalle, si quieres: qué comiste, a qué hora…" style="margin-top:12px">
-    <div class="actions"><button class="btn wide" type="button" data-scierre="igual">Sin cambios</button><button class="btn red wide" type="button" data-scierre="cambios">Guardar cambios</button></div>
+    <div class="actions"><button class="btn wide" type="button" data-scierre="igual">Sin cambios</button><button class="btn accent wide" type="button" data-scierre="cambios">Guardar cambios</button></div>
     <div class="actions" style="margin-top:6px"><button class="btn ghost wide" type="button" data-sclose="cierre-${dk}">Ahora no</button></div>`, 'cierre:' + dk);
 }
 document.addEventListener('click', (e) => {
@@ -609,7 +632,7 @@ document.addEventListener('click', (e) => {
   }
   if (t.dataset.act === 'compra-reset') { if (confirm('¿Quitar todas las palomitas de la lista de compra?')) { compraSave({ cycle: compraCycle(new Date()), checked: {} }); compraOpen = true; renderMesa(); } return; }
   if (t.dataset.act === 'backup-copy') { backupCopy(); return; }
-  if (t.dataset.act === 'backup-restore') { $('backupBox').innerHTML = `<label class="sr" for="restoreIn">Respaldo</label><textarea id="restoreIn" placeholder="Pega aquí el respaldo que copiaste"></textarea><div class="actions"><button class="btn red" type="button" data-act="backup-apply">Revisar y restaurar</button></div>`; $('restoreIn').focus(); return; }
+  if (t.dataset.act === 'backup-restore') { $('backupBox').innerHTML = `<label class="sr" for="restoreIn">Respaldo</label><textarea id="restoreIn" placeholder="Pega aquí el respaldo que copiaste"></textarea><div class="actions"><button class="btn accent" type="button" data-act="backup-apply">Revisar y restaurar</button></div>`; $('restoreIn').focus(); return; }
   if (t.dataset.act === 'backup-apply') { backupApply($('restoreIn').value); return; }
   if (t.dataset.act === 'medidas') {
     const pi = $('peso'), ci = $('cintura'), peso = numIn(pi.value), cin = numIn(ci.value);
@@ -621,6 +644,7 @@ document.addEventListener('click', (e) => {
     pi.defaultValue = pi.value; ci.defaultValue = ci.value;
     savePerfil(); note('Medidas guardadas.'); return;
   }
+  if (t.dataset.act === 'hoy-all') { hoyAll = !hoyAll; renderHoy(); return; }
   if (!sess) return;
   if (t.dataset.act === 'play') { if (sess.runStart) { sess.acc += Date.now() - sess.runStart; sess.runStart = null; } else sess.runStart = Date.now(); renderSesion(); }
   else if (t.dataset.act === 'next') { (sess.spent = sess.spent || [])[sess.idx] = elapsed(); sess.acc = 0; sess.runStart = sess.runStart ? Date.now() : null; sess.idx++; renderSesion(); window.scrollTo(0, 0); }

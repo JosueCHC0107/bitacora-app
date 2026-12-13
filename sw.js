@@ -1,7 +1,8 @@
 // Service worker: la app abre sin señal (en el traslado). Red primero (máximo 3 s), copia guardada si no hay red.
 // Subir VERSION en cada publicación para que el teléfono tome los cambios.
-const VERSION = 'bitacora-2026-12-13a';
-const FILES = ['./', './index.html', './app.js', './data.js', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
+// Fotos y videos (media/) no se precargan: se guardan solos la primera vez que se ven.
+const VERSION = 'bitacora-2026-12-13b';
+const FILES = ['./', './index.html', './app.js', './data.js', './media/media.js', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
