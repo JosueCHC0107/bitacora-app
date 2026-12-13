@@ -49,6 +49,7 @@ function dayPlan(d) {
     bano('bano', T(16, 45), 17), B('datos', 18, T(19, 30), 'datos', 'Análisis de datos', 'Mini proyecto de la semana · 90 min', { act: 'datos', mode: 'proyecto' }), sleep];
   return [B('prep', 10, 12, 'comida', 'Desayunos de la semana', 'Muffins y bases opcionales'), B('revision', 12, 12.5, 'coach', 'Revisión con el coach', 'Peso, cintura y la semana', { act: 'coach' }), sleep];
 }
+const faltan = (n) => (n === 1 ? 'Falta 1 día' : `Faltan ${n} días`);
 const tracked = (plan) => plan.filter((b) => b.track);
 // Hora del cierre del día: al terminar el último bloque registrable, nunca antes de las 9 de la noche.
 const cierreHour = (d) => Math.max(21, ...tracked(dayPlan(d)).filter((b) => b.s < b.e).map((b) => b.e));
@@ -61,11 +62,12 @@ const S = { days: {}, perfil: { pesos: [] }, db: null, perfilRef: null, dias: nu
 const blank = () => ({ done: {}, sleep: 0, ses: {}, comida: null });
 const getDay = (k) => (S.days[k] = Object.assign(blank(), S.days[k] || {}));
 const noSel = (k, v) => (k === '_sel' ? undefined : v);
-function saveLocal() { try { localStorage.setItem('bitacora-v2', JSON.stringify({ days: S.days, perfil: S.perfil }, noSel)); } catch (e) {} }
+function saveLocal() { try { localStorage.setItem('bitacora-v2', JSON.stringify({ days: S.days, perfil: S.perfil }, noSel)); return true; } catch (e) { return false; } }
 function note(t) { $('saveNote').textContent = t; }
 function saveDay(k) {
-  saveLocal();
-  if (!S.dias) { note('Guardado solo en este dispositivo.'); return; }
+  const ok = saveLocal();
+  if (!ok) note('No se pudo guardar en el teléfono. Copia tu respaldo en Avance.');
+  if (!S.dias) { if (ok) note('Guardado solo en este dispositivo.'); return; }
   const body = JSON.parse(JSON.stringify(getDay(k))); delete body._sel;
   S.q[k] = (S.q[k] || Promise.resolve()).then(() => S.dias.doc(k).set(body)).then(() => note('Guardado en tu cuenta.'), () => note('No se pudo guardar en tu cuenta; quedó en este dispositivo.'));
 }
@@ -76,14 +78,20 @@ function savePerfil() {
   S.q.perfil = (S.q.perfil || Promise.resolve()).then(() => S.perfilRef.set(body)).catch(() => note('No se pudo guardar en tu cuenta.'));
 }
 function loadLocal() {
+  let raw = null;
   try {
-    const v = JSON.parse(localStorage.getItem('bitacora-v2') || 'null');
+    raw = localStorage.getItem('bitacora-v2');
+    const v = JSON.parse(raw || 'null');
     if (v) { S.days = v.days || {}; S.perfil = Object.assign({ pesos: [] }, v.perfil || {}); }
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i), m = k && k.match(/^bitacora-(\d{4}-\d\d-\d\d)$/);
-      if (m && !S.days[m[1]]) S.days[m[1]] = Object.assign(blank(), JSON.parse(localStorage.getItem(k)));
-    }
-  } catch (e) {}
+  } catch (e) {
+    // No se pudo leer: se aparta una copia antes de que el siguiente guardado la pise.
+    try { localStorage.setItem('bitacora-v2-danado-' + Date.now(), raw || ''); } catch (e2) {}
+    setTimeout(() => note('Tus registros guardados no se pudieron leer. Se apartó una copia; restaura tu último respaldo en Avance.'), 800);
+  }
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i), m = k && k.match(/^bitacora-(\d{4}-\d\d-\d\d)$/);
+    if (m && !S.days[m[1]]) { try { S.days[m[1]] = Object.assign(blank(), JSON.parse(localStorage.getItem(k))); } catch (e) {} }
+  }
 }
 async function connect() {
   try {
@@ -127,21 +135,28 @@ function arcPath(C, s, e, r) { let span = e - s; if (span <= 0) span += 24; cons
 const HATCH = '<defs><pattern id="rayado" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="var(--hatch)"/><line x1="0" y1="0" x2="0" y2="4" stroke="var(--soft)" stroke-width="1.1"/></pattern></defs>';
 // Reloj de 24 h a tinta: aro y marcas en tinta, bloques sobre una pista; el bloque en foco va en naranja y más grueso,
 // el sueño es una línea fina, el cuidado personal (baño, descanso) va gris y delgado, el trabajo rayado.
+// Diseño limpio al estilo Claude: pista suave con bloques de puntas redondas, cifras serif fuera del aro,
+// un arco interior fino que muestra cuánto del día ya pasó y un punto naranja en la hora actual.
 function dialSVG(plan, h, focusId, done) {
-  const C = 100, R = 68;
-  let s = HATCH + `<circle cx="${C}" cy="${C}" r="97" fill="none" stroke="var(--ink)" stroke-width="1"/><circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="var(--line)" stroke-width="1"/>`;
-  for (let i = 0; i < 24; i++) { const big = i % 6 === 0, [a, b] = pt(C, i, 97), [c, d] = pt(C, i, big ? 89 : 93.5); s += `<line x1="${f1(a)}" y1="${f1(b)}" x2="${f1(c)}" y2="${f1(d)}" stroke="${big ? 'var(--ink)' : 'var(--soft)'}" stroke-width="${big ? 1.4 : 0.7}"/>`; }
-  [[0, '0'], [6, '6'], [12, '12'], [18, '18']].forEach(([hr, t]) => { const [x, y] = pt(C, hr, 81); s += `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" dominant-baseline="central" font-size="10.5" font-style="italic" fill="var(--soft)" style="font-family:var(--serif)">${t}</text>`; });
-  // La manecilla va debajo de los bloques: cruza la pista sin tapar el bloque en foco.
-  if (h != null) { const [ax, ay] = pt(C, h, 52), [bx, by] = pt(C, h, 99); s += `<line x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(bx)}" y2="${f1(by)}" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/><circle cx="${f1(bx)}" cy="${f1(by)}" r="3" fill="var(--ink)"/><circle cx="${f1(ax)}" cy="${f1(ay)}" r="1.6" fill="var(--ink)"/>`; }
-  const width = { sueno: 4, cuidado: 4, trabajo: 11 }, order = (b) => (b.id === focusId ? 2 : b.kind === 'cuidado' ? 1 : 0);
+  const C = 100, R = 72, TAU = 2 * Math.PI;
+  let s = HATCH + `<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="var(--line)" stroke-width="10" opacity=".55"/>`;
+  for (let i = 0; i < 24; i++) { if (i % 6 === 0) continue; const [x, y] = pt(C, i, 90); s += `<circle cx="${f1(x)}" cy="${f1(y)}" r=".9" fill="var(--soft)" opacity=".7"/>`; }
+  [[0, '0'], [6, '6'], [12, '12'], [18, '18']].forEach(([hr, t]) => { const [x, y] = pt(C, hr, 91); s += `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" dominant-baseline="central" font-size="14" fill="var(--soft)" style="font-family:var(--serif);font-variant-numeric:lining-nums">${t}</text>`; });
+  // Lo que ya pasó del día: un arco fino por dentro de la pista.
+  if (h != null && h > 0.05) s += `<path d="${arcPath(C, 0, h, 58)}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round" opacity=".28"/>`;
+  const width = { sueno: 4, cuidado: 5, trabajo: 10 }, order = (b) => (b.id === focusId ? 2 : b.kind === 'cuidado' ? 1 : 0);
   for (const b of [...plan].sort((x, y) => order(x) - order(y))) {
     let span = b.e - b.s; if (span <= 0) span += 24;
-    const trim = Math.min(0.06, span * 0.12), isF = b.id === focusId;
+    const isF = b.id === focusId, w = isF ? 16 : width[b.kind] || 10;
+    const len = span / 24 * TAU * R, round = len > w + 4;
+    // Con puntas redondas se recorta medio grosor de cada lado para que los bloques no se encimen.
+    const trim = Math.min(span * 0.3, ((round ? w / 2 : 0) + 1.4) / R * 24 / TAU);
     const col = isF ? 'var(--accent)' : KINDS[b.kind][1];
-    const op = done[b.id] ? 0.3 : b.kind === 'cuidado' ? 0.75 : b.kind === 'entreno' && !isF ? 0.55 : 1;
-    s += `<path d="${arcPath(C, b.s + trim, b.s + span - trim, R)}" fill="none" stroke="${col}" stroke-width="${isF ? 18 : width[b.kind] || 11}" opacity="${op}"/>`;
+    const op = done[b.id] ? 0.3 : b.kind === 'cuidado' ? 0.7 : b.kind === 'entreno' && !isF ? 0.6 : 1;
+    s += `<path d="${arcPath(C, b.s + trim, b.s + span - trim, R)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="${round ? 'round' : 'butt'}" opacity="${op}"/>`;
   }
+  // Hora actual: una marca corta de tinta que cruza la pista y un punto naranja con borde de papel.
+  if (h != null) { const [ax, ay] = pt(C, h, 61), [bx, by] = pt(C, h, 83); s += `<line x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(bx)}" y2="${f1(by)}" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/><circle cx="${f1(bx)}" cy="${f1(by)}" r="4.2" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>`; }
   return s;
 }
 function legendHTML(plan) {
@@ -214,7 +229,7 @@ function buildSession(b, d) {
     const list = FUERZA[b.act], prev = lastSets(b.act, d);
     return { type: b.act, title: b.act === 'fuerte' ? 'Fuerza fuerte' : 'Fuerza ligera', subtitle: `Semana ${w} · ${w % 4 === 0 ? 'semana suave: baja un poco el peso' : 'progresión doble'}`, entreno: true, sets: {}, prev, list, parts: [
       { name: 'Calentamiento', min: b.act === 'fuerte' ? 10 : 8, body: `<p class="prose serif">Cinco minutos de movilidad y luego una serie ligera de cada ejercicio, sin cansarte.</p>` },
-      { name: 'Ejercicios', min: b.act === 'fuerte' ? 55 : 32, strength: true, body: '' },
+      { name: 'Ejercicios', min: b.act === 'fuerte' ? 55 : 32, strength: true, body: Object.keys(MEDIA_FUERZA).length ? '<p class="sub serif">Toca un video para verlo grande.</p>' : '' },
       { name: 'Estirar', min: 5, body: `<p class="prose serif">Cadera, isquios, pecho y espalda, 30 segundos cada uno.</p>` }] };
   }
   if (b.act === 'datos') {
@@ -236,7 +251,7 @@ function lastSets(type, d) {
 }
 // Video de apoyo (Higgsfield): solo si existe el archivo en media.js; si no, no se muestra nada.
 const MEDIA_FUERZA = (window.MEDIA && window.MEDIA.fuerza) || {}, MEDIA_BOXEO = (window.MEDIA && window.MEDIA.boxeo) || {};
-const clipHTML = (src, label) => (src ? `<video class="clip" src="${esc(src)}" width="340" height="340" muted loop playsinline autoplay preload="metadata" onerror="this.hidden=true" aria-label="${esc(label)}"></video>` : '');
+const clipHTML = (src, label, thumb) => (src ? `<video class="clip${thumb ? ' mini' : ''}"${thumb ? ' role="button" tabindex="0" title="Toca para agrandar"' : ''} src="${esc(src)}" width="340" height="340" muted loop playsinline autoplay preload="metadata" onerror="this.hidden=true" aria-label="${esc(label)}"></video>` : '');
 const elapsed = () => (sess.acc + (sess.runStart ? Date.now() - sess.runStart : 0)) / 1000;
 // La sesión en curso se guarda en el teléfono a cada toque: si iOS cierra la app, se recupera al volver.
 const SESS_KEY = 'bitacora-sesion';
@@ -253,7 +268,11 @@ function resumable(id) { const x = loadSess(); return !!x && (!id || x.blockId =
 function startSession(id) {
   const now = new Date();
   const cand = sess && sess.blockId === id ? sess : loadSess();
-  if (sessFresh(cand, id, now)) sess = cand;
+  if (sessFresh(cand, id, now)) {
+    sess = cand;
+    // Si la app estuvo cerrada más de 20 min con el reloj corriendo, se pausa en el último toque.
+    if (sess.runStart && sess.savedAt && Date.now() - sess.savedAt > 20 * 6e4) { sess.acc += Math.max(0, sess.savedAt - sess.runStart); sess.runStart = null; sess.rest = null; persistSess(); }
+  }
   else {
     const b = dayPlan(now).find((x) => x.id === id);
     if (!b || !b.act) { location.hash = '#hoy'; return; }
@@ -278,7 +297,8 @@ function sessionRing() {
   } else if (p.strength) {
     const totalSets = sess.list.reduce((a, x) => a + x[1], 0), doneSets = Object.values(sess.sets).reduce((a, x) => a + x.filter((s) => s && s.ok).length, 0), fr = totalSets ? doneSets / totalSets : 0;
     if (fr > 0.003) svg += `<path d="${arc(0, Math.min(359.9, 360 * fr))}" fill="none" stroke="var(--accent)" stroke-width="14"/>`;
-    top = `${doneSets} de ${totalSets} series`; big = fmtMin(e); low = sess.rest ? `descanso ${fmtMin(Math.max(0, 90 - (Date.now() - sess.rest) / 1000))}` : 'tiempo de sesión';
+    top = `${doneSets} de ${totalSets} series`; big = fmtMin(e); if (sess.rest && Date.now() - sess.rest >= 90000) sess.rest = null;
+    low = sess.rest ? `descanso ${fmtMin(Math.max(0, 90 - (Date.now() - sess.rest) / 1000))}` : 'tiempo de sesión';
   } else {
     const fr = Math.min(1, e / total);
     if (fr > 0.003) svg += `<path d="${arc(0, Math.min(359.9, 360 * fr))}" fill="none" stroke="var(--accent)" stroke-width="14"/>`;
@@ -292,10 +312,10 @@ function renderSesion() {
   let extra = '';
   if (p.strength) extra = sess.list.map(([name, sets, reps], ei) => {
     const prev = sess.prev[name] || [], cur = sess.sets[name] || [];
-    return `<div class="ex"><b class="serif">${esc(name)}</b><small>${sets} × ${esc(reps)}${prev.length ? ' · la vez pasada: ' + prev.filter(Boolean).map((s) => `${esc(s.w || '—')}×${esc(s.r || '—')}`).join(', ') : ''}</small>${clipHTML(MEDIA_FUERZA[name], name)}
-      ${Array.from({ length: sets }, (_, si) => { const s = cur[si] || {}; return `<div class="set"><span class="serif">${si + 1}</span><label class="sr" for="w${ei}-${si}">Peso en libras</label><input id="w${ei}-${si}" inputmode="decimal" placeholder="lb" value="${esc(s.w || '')}" data-ex="${esc(name)}" data-si="${si}" data-f="w"><label class="sr" for="r${ei}-${si}">Repeticiones</label><input id="r${ei}-${si}" inputmode="numeric" placeholder="reps" value="${esc(s.r || '')}" data-ex="${esc(name)}" data-si="${si}" data-f="r"><button type="button" class="ok" aria-pressed="${!!s.ok}" aria-label="Serie hecha" data-ex="${esc(name)}" data-si="${si}" data-f="ok">✓</button></div>`; }).join('')}</div>`;
+    return `<div class="ex">${clipHTML(MEDIA_FUERZA[name], name, true)}<b class="serif">${esc(name)}</b><small>${sets} × ${esc(reps)}${prev.length ? ' · la vez pasada: ' + prev.filter(Boolean).map((s) => `${esc(s.w || '—')}×${esc(s.r || '—')}`).join(', ') : ''}</small>
+      ${Array.from({ length: sets }, (_, si) => { const s = cur[si] || {}; return `<div class="set"><span class="serif">${si + 1}</span><label class="sr" for="w${ei}-${si}">Peso en libras</label><input id="w${ei}-${si}" inputmode="decimal" placeholder="lb" value="${esc(s.w || '')}" data-ex="${esc(name)}" data-si="${si}" data-f="w"><label class="sr" for="r${ei}-${si}">Repeticiones</label><input id="r${ei}-${si}" inputmode="numeric" placeholder="reps" value="${esc(s.r || '')}" data-ex="${esc(name)}" data-si="${si}" data-f="r"><button type="button" class="ok" aria-pressed="${!!s.ok}" aria-label="Serie ${si + 1} de ${esc(name)} hecha" data-ex="${esc(name)}" data-si="${si}" data-f="ok">✓</button></div>`; }).join('')}</div>`;
   }).join('');
-  if (p.data) extra = `<p class="label">Tareas</p>${sess.tasks.map((t, i) => `<div class="row${sess.checks[i] ? ' done' : ''}"><span class="n"><b class="serif" style="font-size:17px">${esc(t)}</b></span><button type="button" class="mk" data-check="${i}" aria-pressed="${!!sess.checks[i]}" aria-label="Tarea hecha"><span class="m">${sess.checks[i] ? '✓' : ''}</span></button></div>`).join('')}
+  if (p.data) extra = `<p class="label">Tareas</p>${sess.tasks.map((t, i) => `<div class="row${sess.checks[i] ? ' done' : ''}"><span class="n"><b class="serif" style="font-size:17px">${esc(t)}</b></span><button type="button" class="mk" data-check="${i}" aria-pressed="${!!sess.checks[i]}" aria-label="Tarea ${i + 1} hecha"><span class="m">${sess.checks[i] ? '✓' : ''}</span></button></div>`).join('')}
     <p class="label">Notas y preguntas</p><label class="sr" for="sNotes">Notas</label><textarea id="sNotes" placeholder="Lo que entendiste, lo que no y lo que vas a verificar">${esc(sess.notes)}</textarea>
     <div class="actions"><button class="btn ghost" type="button" data-ask="datos">Preguntarle a Claude</button></div><div class="reply serif" id="sReply" aria-live="polite">${sess.reply ? '<span class="who">Coach</span>' + esc(sess.reply) : ''}</div>`;
   if (p.writing) extra = `<label class="sr" for="sText">Tu diario en inglés</label><textarea id="sText" placeholder="Today I…">${esc(sess.text)}</textarea>
@@ -303,15 +323,16 @@ function renderSesion() {
   if (p.reading) extra = `<p class="label">Palabras nuevas</p><label class="sr" for="sText">Palabras nuevas</label><textarea id="sText" style="min-height:110px" placeholder="Una por línea">${esc(sess.text)}</textarea>
     <div class="actions"><button class="btn ghost" type="button" data-ask="lectura">Explícame estas palabras</button></div><div class="reply serif" id="sReply" aria-live="polite">${sess.reply ? '<span class="who">Coach</span>' + esc(sess.reply) : ''}</div>`;
   const last = sess.idx === sess.parts.length - 1;
-  const ending = sess.ending ? `<div class="card"><p class="serif">${sess.entreno ? '¿Qué tan dura fue la sesión?' : '¿Terminamos?'}</p>${sess.entreno ? `<div class="scale" role="group" aria-label="Esfuerzo del 1 al 10">${Array.from({ length: 10 }, (_, i) => `<button type="button" data-effort="${i + 1}" aria-pressed="${sess.effort === i + 1}">${i + 1}</button>`).join('')}</div>` : ''}<div class="actions"><button class="btn accent" type="button" data-act="save">Guardar y volver</button><button class="btn ghost" type="button" data-act="unend">Seguir</button></div></div>` : '';
+  const ending = sess.ending ? `<div class="card"><p class="serif">${sess.entreno ? '¿Qué tan dura fue la sesión?' : '¿Terminamos?'}</p>${sess.entreno ? `<div class="scale ten" role="group" aria-label="Esfuerzo del 1 al 10">${Array.from({ length: 10 }, (_, i) => `<button type="button" data-effort="${i + 1}" aria-pressed="${sess.effort === i + 1}">${i + 1}</button>`).join('')}</div>` : ''}<div class="actions"><button class="btn accent" type="button" data-act="save">Guardar y volver</button><button class="btn ghost" type="button" data-act="unend">Seguir</button></div></div>` : '';
   $('view').innerHTML = `
     <div class="sesbar"><a href="#hoy" class="count">← Hoy</a><span class="count">${esc(sess.subtitle)}</span></div>
     <h2 class="serif">${esc(sess.title)}</h2>
     <div class="parts">${partsHTML}</div>
     <div class="ring"><svg id="sRing" viewBox="0 0 290 290" role="img" aria-label="Temporizador">${ring.svg}</svg>
       <div class="center"><span class="when" id="sTop">${esc(ring.top)}</span><span class="big" id="sBig">${ring.big}</span><span class="count" id="sLow">${esc(ring.low)}</span></div></div>
-    <div class="actions"><button class="btn wide" type="button" data-act="play">${sess.runStart ? 'Pausar' : sess.acc ? 'Seguir' : 'Iniciar'}</button>${p.strength ? '<button class="btn ghost" type="button" data-act="rest">Descanso 90 s</button>' : ''}<button class="btn ghost" type="button" data-act="${last ? 'end' : 'next'}">${last ? 'Terminar' : 'Siguiente parte'}</button></div>
-    <p class="label">${esc(p.name)} · ${p.min} min</p>${sess.type === 'boxeo' && p.name === 'Técnica' ? clipHTML(MEDIA_BOXEO[progWeek(fromKey(sess.dayKey)) - 1], 'Técnica de la semana') : ''}${p.body}${extra}${ending}`;
+    <div class="actions${p.strength ? ' three' : ''}"><button class="btn wide" type="button" data-act="play">${sess.runStart ? 'Pausar' : sess.acc ? 'Seguir' : 'Iniciar'}</button>${p.strength ? '<button class="btn ghost" type="button" data-act="rest">Descanso 90 s</button>' : ''}<button class="btn ghost" type="button" data-act="${last ? 'end' : 'next'}">${last ? 'Terminar' : 'Siguiente parte'}</button></div>
+    <p class="label">${esc(p.name)} · ${p.min} min</p>${sess.type === 'boxeo' && p.name === 'Técnica' ? clipHTML(MEDIA_BOXEO[progWeek(fromKey(sess.dayKey)) - 1], 'Técnica de la semana') : ''}${p.body}${extra}${ending}
+    <div class="actions" style="margin-top:var(--s6)"><button class="btn ghost" type="button" data-act="discard">Descartar sesión</button></div>`;
 }
 function tickSession() {
   if (!sess || !(location.hash || '').startsWith('#sesion-')) { clearInterval(tick); return; }
@@ -350,7 +371,7 @@ async function sessionAsk(kind) {
 let weekSel = null;
 function weekDays(d) { const w = d.getDay() || 7, mon = addDays(midnight(d), 1 - w); return Array.from({ length: 7 }, (_, i) => addDays(mon, i)); }
 function ratio(d) { const tr = tracked(dayPlan(d)), day = S.days[key(d)]; if (!tr.length || !day) return 0; return tr.filter((b) => day.done && day.done[b.id]).length / tr.length; }
-function progLabel(d) { const pd = progDay(d); return pd < 1 ? `Ensayo · faltan ${1 - pd} días para el arranque` : pd > 84 ? 'Programa completo' : `Semana ${progWeek(d)} del programa`; }
+function progLabel(d) { const pd = progDay(d); return pd < 1 ? `Ensayo · ${faltan(1 - pd).toLowerCase()} para el arranque` : pd > 84 ? 'Programa completo' : `Semana ${progWeek(d)} del programa`; }
 function renderSemana() {
   const today = midnight(new Date()), days = weekDays(today);
   if (weekSel == null) weekSel = days.findIndex((d) => +d === +today);
@@ -443,11 +464,11 @@ function renderAvance() {
   const last7 = Array.from({ length: 7 }, (_, i) => S.days[key(addDays(today, -i))]).filter((d) => d && d.sleep);
   const sleepAvg = last7.length ? (last7.reduce((a, d) => a + d.sleep, 0) / last7.length).toFixed(1) : null;
   $('view').innerHTML = `
-    <h1 class="serif">${pd < 1 ? `Faltan ${1 - pd} días. <em>Esto es el ensayo.</em>` : pd > 84 ? 'Programa completo. <em>Doce semanas recorridas.</em>' : `Vas en la semana ${progWeek(today)}. <em>${pd >= 77 ? 'La recta final.' : pd >= 56 ? 'Dos tercios del camino.' : pd >= 28 ? 'Un tercio del camino.' : 'El arranque.'}</em>`}</h1>
+    <h1 class="serif">${pd < 1 ? `${faltan(1 - pd)}. <em>Esto es el ensayo.</em>` : pd > 84 ? 'Programa completo. <em>Doce semanas recorridas.</em>' : `Vas en la semana ${progWeek(today)}. <em>${pd >= 77 ? 'La recta final.' : pd >= 56 ? 'Dos tercios del camino.' : pd >= 28 ? 'Un tercio del camino.' : 'El arranque.'}</em>`}</h1>
     <div class="split"><svg width="136" height="136" viewBox="0 0 150 150" role="img" aria-label="Avance por habilidad" style="flex:none">${rings}</svg>
       <div style="flex:1">${skills.map(([n, col, p]) => `<div class="skill"><span><i style="background:${col}"></i>${n}</span><b>${Math.round(Math.min(1, p) * 100)}%</b></div>`).join('')}</div></div>
     <p class="count" style="margin-top:8px">Sesiones hechas sobre las del programa de 12 semanas.</p>
-    <p class="label">Los 84 días</p><div class="grid84" role="img" aria-label="Días del programa">${grid}</div>
+    <p class="label">Los 84 días</p><div class="grid84" role="img" aria-label="Días del programa: ${Array.from({ length: 84 }, (_, i) => addDays(START, i)).filter((d) => d <= today && ratio(d) >= 1).length} cumplidos de 84">${grid}</div>
     <p class="count" style="margin-top:8px">Lleno: cumplido · medio: parcial · gris: no hecho · aro naranja: hoy</p>
     <p class="label">Peso</p>${pesoHTML}
     <p class="label">Sueño</p><p class="big-line">${sleepAvg ? `Promedio de ${sleepAvg} de 5 en los últimos días registrados.` : 'Responde cada mañana cómo dormiste y aquí verás el promedio.'}</p>
@@ -459,7 +480,7 @@ function renderAvance() {
 // ───────── Respaldo ─────────
 function backupText() { return JSON.stringify({ app: 'bitacora', v: 1, at: new Date().toISOString(), days: S.days, perfil: S.perfil }, noSel); }
 async function backupCopy() {
-  const txt = backupText(), n = Object.keys(S.days).length;
+  const txt = backupText(), n = Object.values(S.days).filter((d) => d && (Object.keys(d.done || {}).length || d.sleep || Object.keys(d.ses || {}).length || d.comida || d.cierre)).length;
   try { await navigator.clipboard.writeText(txt); $('backupBox').innerHTML = `<p class="sub serif">Respaldo copiado: ${n} días. Pégalo en Notas o en un correo para ti.</p>`; }
   catch (e) {
     $('backupBox').innerHTML = `<p class="sub serif">No se pudo copiar solo. Mantén el dedo sobre el texto, elige «Seleccionar todo» y luego «Copiar».</p><label class="sr" for="backupOut">Respaldo</label><textarea id="backupOut" readonly></textarea>`;
@@ -565,7 +586,7 @@ function showSheet(html, id) {
   const dlg = $('sheetRoot').querySelector('.sheet'); dlg.setAttribute('tabindex', '-1'); dlg.focus({ preventScroll: true });
 }
 function checkPrompts() {
-  if (sheet || (location.hash || '').startsWith('#sesion-')) return;
+  if (sheet || (location.hash || '').startsWith('#sesion-') || typing()) return;
   const now = new Date(), k = key(now), h = now.getHours() + now.getMinutes() / 60, day = getDay(k);
   if (h >= 3 && h < 21 && !day.sleep && !dismissed('sleep-' + k)) {
     showSheet(`<h3 class="serif" id="sheetTitle">${h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'}. <em>¿Qué tal dormiste?</em></h3><p class="sub serif">Del 1, muy mal, al 5, de maravilla.</p>
@@ -586,6 +607,10 @@ function openCierre(dk) {
     <div class="actions"><button class="btn wide" type="button" data-scierre="igual">Sin cambios</button><button class="btn accent wide" type="button" data-scierre="cambios">Guardar cambios</button></div>
     <div class="actions" style="margin-top:6px"><button class="btn ghost wide" type="button" data-sclose="cierre-${dk}">Ahora no</button></div>`, 'cierre:' + dk);
 }
+// Videos de fuerza: miniatura junto al nombre; un toque la agranda y otro la regresa.
+const toggleClip = (v) => { v.classList.toggle('big'); v.setAttribute('aria-expanded', v.classList.contains('big')); };
+document.addEventListener('click', (e) => { const v = e.target.closest('video.clip.mini'); if (v && v.tagName === 'VIDEO') toggleClip(v); });
+document.addEventListener('keydown', (e) => { const v = e.target.closest && e.target.closest('video.clip.mini'); if (v && v.tagName === 'VIDEO' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleClip(v); } });
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-ssleep],[data-sclose],[data-scambio],[data-scierre],[data-sheetbg]');
   if (!t || !sheet) return;
@@ -610,7 +635,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet) {
 // ───────── Navegación y eventos ─────────
 function route() {
   const h = (location.hash || '#hoy').slice(1), now = new Date(), pd = progDay(now);
-  $('dayNo').textContent = pd > 84 ? 'Programa completo' : pd >= 1 ? `Día ${pd} de 84` : `Faltan ${1 - pd} días · ensayo`;
+  $('dayNo').textContent = pd > 84 ? 'Programa completo' : pd >= 1 ? `Día ${pd} de 84` : `${faltan(1 - pd)} · ensayo`;
   $('dateTxt').textContent = `${DAYS[now.getDay()]} ${now.getDate()} · ${MONTHS[now.getMonth()]}`;
   const v = $('view'); v.classList.remove('view'); void v.offsetWidth; v.classList.add('view');
   if (!h.startsWith('sesion-')) { document.body.classList.remove('in-session'); clearInterval(tick); }
@@ -653,6 +678,7 @@ document.addEventListener('click', (e) => {
   else if (t.dataset.act === 'end') { sess.ending = true; renderSesion(); setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 50); }
   else if (t.dataset.act === 'unend') { sess.ending = false; renderSesion(); }
   else if (t.dataset.act === 'save') saveSession();
+  else if (t.dataset.act === 'discard') { if (confirm('¿Descartar esta sesión? No se guarda nada de ella.')) { sess = null; dropSess(); clearInterval(tick); location.hash = '#hoy'; } return; }
   else if (t.dataset.act === 'rest') { sess.rest = Date.now(); if (!sess.runStart) sess.runStart = Date.now(); tickSession(); }
   else if (t.dataset.effort) { sess.effort = +t.dataset.effort; renderSesion(); }
   else if (t.dataset.f === 'ok') { const arr = sess.sets[t.dataset.ex] = sess.sets[t.dataset.ex] || []; const s = arr[+t.dataset.si] = arr[+t.dataset.si] || {}; s.ok = !s.ok; if (s.ok) { sess.rest = Date.now(); if (!sess.runStart) sess.runStart = Date.now(); } t.setAttribute('aria-pressed', s.ok); tickSession(); }
@@ -662,6 +688,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('input', (e) => {
   const t = e.target;
+  if (t.id === 'msgIn') { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; return; }
   if (sess && t.dataset.ex) { const arr = sess.sets[t.dataset.ex] = sess.sets[t.dataset.ex] || []; const s = arr[+t.dataset.si] = arr[+t.dataset.si] || {}; s[t.dataset.f] = t.value; }
   else if (sess && t.id === 'sText') sess.text = t.value;
   else if (sess && t.id === 'sNotes') sess.notes = t.value;

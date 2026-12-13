@@ -1,7 +1,9 @@
 // Service worker: la app abre sin señal (en el traslado). Red primero (máximo 3 s), copia guardada si no hay red.
 // Subir VERSION en cada publicación para que el teléfono tome los cambios.
-// Fotos y videos (media/) no se precargan: se guardan solos la primera vez que se ven.
-const VERSION = 'bitacora-2026-12-13e';
+// Las fotos (media/recetas) no se precargan: se guardan solas la primera vez que se ven.
+// Los videos (.mp4) van directo a la red: Safari los pide por partes y esas respuestas no se pueden guardar.
+// Sin señal, el video no aparece y el resto de la sesión funciona igual.
+const VERSION = 'bitacora-2026-12-13f';
 const FILES = ['./', './index.html', './app.js', './data.js', './media/media.js', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -17,6 +19,7 @@ self.addEventListener('fetch', (e) => {
   const same = url.origin === self.location.origin;
   const font = url.hostname.endsWith('fonts.googleapis.com') || url.hostname.endsWith('fonts.gstatic.com');
   if (!same && !font) return;
+  if (url.pathname.endsWith('.mp4')) return;
   // Red primero, pero con señal débil no se espera más de 3 s: se sirve la copia guardada
   // y la descarga sigue en segundo plano para actualizar la copia.
   const net = fetch(req).then((res) => {
