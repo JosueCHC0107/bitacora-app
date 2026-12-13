@@ -162,19 +162,19 @@ function renderHoy() {
   const next = cands.filter((b) => b.track && b.s > h && !day.done[b.id]).sort((a, b) => a.s - b.s)[0];
   const focus = cur ? { b: cur, now: true } : next ? { b: next, now: false } : null;
   const tr = tracked(plan), n = tr.filter((b) => day.done[b.id]).length;
+  const showSleep = !day.sleep && dismissed('sleep-' + k);
   let head, sub, when, readout, btn = '';
   if (focus) {
     const b = focus.b, mins = Math.round((b.s - h) * 60);
     when = focus.now ? 'Ahora' : 'Lo que sigue';
     readout = focus.now ? `quedan ${minsTxt(Math.max(1, Math.round(((b.e - h + 24) % 24) * 60)))}` : `en ${minsTxt(mins)}`;
-    head = (focus.now ? 'Ahora toca ' : 'Hoy toca ') + esc(b.title.charAt(0).toLowerCase() + b.title.slice(1)) + (focus.now ? '.' : ` a las <em>${hm(b.s)}.</em>`);
+    head = (focus.now ? 'Ahora toca ' : 'Hoy toca ') + esc(b.title.charAt(0).toLowerCase() + b.title.slice(1)) + (focus.now ? '.' : ` a las <em>${hm(b.s)}</em>${b.s >= 12 && h < 12 ? ' de la tarde' : ''}.`);
     sub = b.sub + '.';
     // Los bloques sin registro (baño, descanso, comida del sábado) solo se muestran: no se marcan.
-    btn = b.act ? `<a class="btn" href="${actHref(b)}">${b.act === 'mesa' ? 'Ver el menú' : b.act === 'coach' ? 'Abrir al coach' : 'Empezar sesión'} →</a>` : b.track ? `<button class="btn" type="button" data-toggle="${b.id}">Marcar como hecho ✓</button>` : '';
+    btn = b.act ? `<a class="btn" href="${actHref(b)}">${b.act === 'mesa' ? 'Ver el menú' : b.act === 'coach' ? 'Abrir al coach' : (resumable(b.id) ? 'Seguir sesión' : 'Empezar sesión')} →</a>` : b.track && focus.now ? `<button class="btn" type="button" data-toggle="${b.id}">Marcar como hecho ✓</button>` : '';
   } else { when = 'Listo por hoy'; readout = 'buenas noches'; head = 'Terminaste el día. A dormir a las <em>10.</em>'; sub = 'Mañana se escribe otra página.'; }
-  const showSleep = !day.sleep && dismissed('sleep-' + k);
   const fi = focus ? plan.indexOf(focus.b) : -1;
-  const after = fi < 0 ? [] : plan.slice(fi + 1).filter((b) => b.kind !== 'sueno').slice(0, 3);
+  const after = fi < 0 ? [] : plan.slice(fi + 1).filter((b) => b.kind !== 'sueno').slice(0, showSleep ? 2 : 3);
   $('view').innerHTML = `
     <div class="hero">
       <div class="dial"><svg viewBox="0 0 200 200" role="img" aria-label="Tu día en un reloj de 24 horas; son las ${hm(h)}">${dialSVG(plan, h, focus && focus.b.id, day.done)}</svg>
@@ -249,6 +249,7 @@ function sessFresh(x, id, now) {
   if (x.dayKey === key(now)) return true;
   return x.dayKey === key(addDays(now, -1)) && Date.now() - (x.savedAt || 0) < 6 * 36e5;
 }
+function resumable(id) { const x = loadSess(); return !!x && (!id || x.blockId === id) && sessFresh(x, x.blockId, new Date()); }
 function startSession(id) {
   const now = new Date();
   const cand = sess && sess.blockId === id ? sess : loadSess();
@@ -317,6 +318,7 @@ function tickSession() {
   const r = sessionRing(), svg = $('sRing');
   if (!svg) return;
   svg.innerHTML = r.svg; $('sTop').textContent = r.top; $('sBig').textContent = r.big; $('sLow').textContent = r.low;
+  const pb = document.querySelector('[data-act=play]'); if (pb) pb.textContent = sess.runStart ? 'Pausar' : sess.acc ? 'Seguir' : 'Iniciar';
 }
 function saveSession() {
   const day = getDay(sess.dayKey);
@@ -488,7 +490,7 @@ function mergeDay(mine, theirs) {
 function backupApply(txt) {
   let v; try { v = JSON.parse(String(txt || '').trim()); } catch (e) { v = null; }
   const bad = backupCheck(v);
-  if (bad) { $('backupBox').insertAdjacentHTML('beforeend', `<p class="sub serif">${esc(bad)} Revisa que lo pegaste completo.</p>`); return; }
+  if (bad) { { const msg = bad + ' Revisa que lo pegaste completo.', old = $('backupErr'); if (old) old.textContent = msg; else $('backupBox').insertAdjacentHTML('beforeend', `<p class="sub serif" id="backupErr">${esc(msg)}</p>`); } return; }
   const keys = Object.keys(v.days), pesos = (v.perfil && v.perfil.pesos) || [];
   const nuevos = keys.filter((k) => !S.days[k]).length;
   if (!confirm(`El respaldo trae ${keys.length} días (${nuevos} que no están en este teléfono) y ${pesos.length} medidas. ¿Combinarlo con lo que ya hay aquí? Nada de lo que tienes se borra.`)) return;
@@ -675,7 +677,9 @@ document.addEventListener('change', (e) => { if (e.target.id === 'foodNote') { c
 document.addEventListener('submit', (e) => { if (e.target.id !== 'composer') return; e.preventDefault(); const v = $('msgIn').value.trim(); if (v) coachSend(v.slice(0, 2000)); });
 
 try { const c = JSON.parse(sessionStorage.getItem('bitacora-chat') || 'null'); if (c) { S.chat = c.chat || []; S.chatMode = c.mode || 'coach'; } } catch (e) {}
-loadLocal(); route(); setTimeout(checkPrompts, 700); connect().then(() => setTimeout(checkPrompts, 300));
+loadLocal();
+if (!location.hash || location.hash === '#hoy') { const x = loadSess(); if (resumable() && x) location.hash = '#sesion-' + x.blockId; }
+route(); setTimeout(checkPrompts, 700); connect().then(() => setTimeout(checkPrompts, 300));
 // No volver a dibujar si hay algo a medio escribir (mensaje al coach, peso, nota): se perdería.
 function typing() {
   const v = $('view'), a = document.activeElement;
