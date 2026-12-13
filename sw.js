@@ -1,6 +1,6 @@
-// Service worker: la app abre sin señal (en el traslado). Red primero, copia guardada si no hay red.
+// Service worker: la app abre sin señal (en el traslado). Red primero (máximo 3 s), copia guardada si no hay red.
 // Subir VERSION en cada publicación para que el teléfono tome los cambios.
-const VERSION = 'bitacora-2026-12-12a';
+const VERSION = 'bitacora-2026-12-13a';
 const FILES = ['./', './index.html', './app.js', './data.js', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -16,10 +16,20 @@ self.addEventListener('fetch', (e) => {
   const same = url.origin === self.location.origin;
   const font = url.hostname.endsWith('fonts.googleapis.com') || url.hostname.endsWith('fonts.gstatic.com');
   if (!same && !font) return;
-  e.respondWith(
-    fetch(req).then((res) => {
-      if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
-      return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html')))
-  );
+  // Red primero, pero con señal débil no se espera más de 3 s: se sirve la copia guardada
+  // y la descarga sigue en segundo plano para actualizar la copia.
+  const net = fetch(req).then((res) => {
+    if (res.ok || res.type === 'opaque') { const copy = res.clone(); return caches.open(VERSION).then((c) => c.put(req, copy)).then(() => res, () => res); }
+    return res;
+  });
+  e.waitUntil(net.catch(() => {}));
+  e.respondWith((async () => {
+    const cached = await caches.match(req, { ignoreSearch: true });
+    if (!cached) {
+      try { return await net; } catch (err) { return (await caches.match('./index.html')) || Response.error(); }
+    }
+    const late = new Promise((r) => setTimeout(() => r(null), 3000));
+    try { const res = await Promise.race([net, late]); if (res) return res; } catch (err) {}
+    return cached;
+  })());
 });

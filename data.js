@@ -33,3 +33,74 @@ window.DATOS = [
  ['Tableros', 'Qué gráfica responde qué pregunta.', 'Pide un tablero y critica cada gráfica.'],
  ['Examen final', 'Manual de nueve fases sobre una empresa nueva, de principio a fin.', 'Entrega el análisis y tu informe de errores de la IA.']
 ];
+// Lista de compra de dos semanas (del documento «Menú y lista de compra · 2 semanas»).
+// Cada producto: [nombre, cantidad, para qué receta]. «diario» son los básicos de siempre.
+window.COMPRA = {
+ secciones: [
+  ['Carnes y proteína', [
+   ['Pechuga de pollo sin hueso', '4.2 kg', 'A2, A3, A6, A7, A8, A9; 700 g cada una'],
+   ['Pavo molido magro', '2 paquetes de 450 g', 'A1 usa 700 g; congela el resto'],
+   ['Bistec de res delgado', '700 g', 'A4'],
+   ['Sirloin para fajitas', '700 g', 'A5'],
+   ['Jamón de pavo en rebanadas', '500 g', 'A9 y diario']]],
+  ['Verduras y fruta', [
+   ['Calabacita', '19 piezas', 'B2 ×3, A7, A1'],
+   ['Jitomate roma', '19 piezas, unos 2.5 kg', 'A3, A10, B2, B4'],
+   ['Cebolla blanca', '14 piezas', 'casi todas las recetas'],
+   ['Cebolla morada', '2 piezas', 'B3'],
+   ['Pimientos de colores', '9 piezas', 'A1, A2, A5, A9'],
+   ['Tomate verde', '600 g', 'A7'],
+   ['Col verde', '2 piezas', 'B3 y A2'],
+   ['Col morada', '1 pieza', 'B3, opcional'],
+   ['Zanahoria', '1 bolsa de 2 lb', 'B3, B4, A1'],
+   ['Brócoli', '2 cabezas', 'A2'],
+   ['Espinaca', '1 bolsa chica', 'A8'],
+   ['Champiñones', '1 paquete de 227 g', 'A9'],
+   ['Chile serrano', '10 piezas', 'A7, A10, B2, B3'],
+   ['Cilantro', '4 manojos, en dos compras', 'B3, A7, A10'],
+   ['Limones', '18 piezas', 'B3, A4, A5, A6, A9, C3'],
+   ['Ajo', '2 cabezas', ''],
+   ['Jengibre', '1 trozo', 'A2'],
+   ['Elote congelado', '1 bolsa de 750 g', 'B2'],
+   ['Plátanos', '7', 'diario'],
+   ['Manzanas', '10', 'diario'],
+   ['Mandarinas o naranjas', '1 bolsa de 2 kg', 'diario'],
+   ['Fresas', '2 cajas', 'C3 y diario']]],
+  ['Lácteos y huevo', [
+   ['Huevos', '2 charolas de 30', '23 para A10, C2, C3 y C4; el resto para desayunos'],
+   ['Yogur griego natural 0%', '2 botes de 750 g', 'C3, C2, A6 y diario'],
+   ['Queso cottage 1%', '1 bote de 500 g', 'C3'],
+   ['Queso crema light', '1 paquete de 250 g', 'C3'],
+   ['Queso panela', '1 pieza de unos 400 g', 'A8, A9 y diario'],
+   ['Queso de siempre', '500 g', 'diario'],
+   ['Leche descremada', '6 L', 'C4 y diario']]],
+  ['Despensa', [
+   ['Café', '1 bolsa o lata de unos 500 g', 'diario'],
+   ['Cereal', '2 cajas', 'diario'],
+   ['Arroz blanco', '1 kg', 'B4'],
+   ['Avena en hojuelas', '1 bolsa chica', 'C2, C3'],
+   ['Tortillas de maíz', '4 paquetes', 'A5, A9 y diario'],
+   ['Frijol negro o pinto en lata', '7 latas de 540 ml', '1 para A1, 6 de acompañamiento'],
+   ['Tomate triturado', '1 lata de 796 ml', 'A1'],
+   ['Chiles chipotles en adobo', '1 lata', 'A3'],
+   ['Puré de calabaza 100%', '1 lata de 398 ml', 'C2'],
+   ['Cacao en polvo sin azúcar', '1 bolsa', 'C2'],
+   ['Endulzante para hornear', '1 bolsa', 'C2, C3, C4, A2'],
+   ['Salsas en frasco', '3', 'diario'],
+   ['Salsa de soya baja en sodio', '1 botella', 'A2, A4, A5'],
+   ['Consomé de pollo bajo en sodio', '1 frasco', 'A3, A7, B4'],
+   ['Maicena', '1 caja', 'A2, C3'],
+   ['Chispas de chocolate oscuro', '1 bolsa chica', 'C2, opcional'],
+   ['Palillos de madera', '', 'A8'],
+   ['Revisa si tienes: polvo para hornear, vainilla, azúcar para el caramelo, mantequilla, aceite en aerosol y aceite de oliva', '', '']]],
+  ['Especias (revisa antes de comprar)', [
+   ['Comino, orégano, chile en polvo, paprika ahumada, ajo en polvo, canela, sal y pimienta', '', '']]]
+ ],
+ notas: [
+  'Dos vueltas: cilantro, fresas, espinaca, champiñones y tomate verde aguantan poco. Compra la mitad del cilantro y una caja de fresas al inicio, y lo demás de esa lista antes de la semana 2.',
+  'Congelar: al llegar a casa, congela la pechuga de la semana 2 (2.8 kg para A6, A7, A8 y A9) y el pavo molido. Pasa cada paquete al refri la noche anterior a cocinarlo.',
+  'Ensalada: B3 dura 5 días, así que puedes preparar la de toda la semana el lunes y guardar el cilantro aparte.',
+  'Arroz: en la semana 2 cocina el del lunes y el jueves en una sola tanda; dura 4 días en el refri.',
+  'Postres: C2 brownies y C4 flan el fin de semana antes de la semana 1; C3 cheesecake el fin de semana antes de la semana 2.'
+ ]
+};
