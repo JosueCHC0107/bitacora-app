@@ -738,12 +738,37 @@ function closeAny() {
   if (sheet === 'sleep') dismiss('sleep-' + k); else if (sheet && sheet.startsWith('cierre:')) dismiss('cierre-' + sheet.split(':')[1]); else if (sheet === 'peso') dismiss('peso-' + k);
   closeSheet();
 }
+// Cabecera fija de cada hoja: la barrita para deslizar hacia abajo y el botón de cerrar, siempre a la vista aunque bajes.
+const SHEET_TOP = '<div class="sheet-top"><div class="grab" aria-hidden="true"></div><button type="button" class="sheet-x" data-sheetclose="1" aria-label="Cerrar"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>';
 function showSheet(html, id, keep) {
   const cur = $('sheetRoot').querySelector('.sheet');
-  if (keep && cur && sheet === id) { const y = cur.scrollTop; cur.innerHTML = '<div class="grab"></div>' + html; cur.scrollTop = y; return; }
+  if (keep && cur && sheet === id) { const y = cur.scrollTop; cur.innerHTML = SHEET_TOP + html; cur.scrollTop = y; return; }
   sheet = id;
-  $('sheetRoot').innerHTML = `<div class="sheet-bg" data-sheetbg="1"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="grab"></div>${html}</div></div>`;
+  $('sheetRoot').innerHTML = `<div class="sheet-bg" data-sheetbg="1"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">${SHEET_TOP}${html}</div></div>`;
   const dlg = $('sheetRoot').querySelector('.sheet'); dlg.setAttribute('tabindex', '-1'); dlg.focus({ preventScroll: true });
+}
+// Deslizar la hoja hacia abajo la cierra (desde la cabecera, o desde cualquier parte si ya está arriba del todo).
+{
+  let drag = null;
+  document.addEventListener('touchstart', (e) => {
+    const sh = e.target.closest && e.target.closest('.sheet');
+    if (!sh || e.touches.length !== 1 || e.target.closest('input,textarea,video,.clip')) { drag = null; return; }
+    drag = { sh, y0: e.touches[0].clientY, t0: Date.now(), dy: 0, top: !!e.target.closest('.sheet-top'), on: false };
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!drag) return;
+    const dy = e.touches[0].clientY - drag.y0;
+    if (!drag.on) { if (dy > 8 && (drag.top || drag.sh.scrollTop <= 0)) { drag.on = true; drag.sh.style.transition = 'none'; drag.sh.style.animation = 'none'; } else if (dy < -4 || drag.sh.scrollTop > 0) { drag = null; return; } else return; }
+    drag.dy = Math.max(0, dy - 8); drag.sh.style.transform = `translateY(${drag.dy}px)`;
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('touchend', () => {
+    if (!drag || !drag.on) { drag = null; return; }
+    const { sh, dy, t0 } = drag, fast = dy / Math.max(1, Date.now() - t0) > 0.5; drag = null;
+    sh.style.transition = 'transform .25s ease';
+    if (dy > 110 || (fast && dy > 40)) { sh.style.transform = 'translateY(100%)'; setTimeout(closeAny, 200); }
+    else sh.style.transform = '';
+  });
 }
 function checkPrompts() {
   if (sheet || (location.hash || '').startsWith('#sesion-') || typing()) return;
