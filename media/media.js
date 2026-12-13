@@ -1,5 +1,5 @@
 // Media generated with Higgsfield (Dec 2026). Paths are relative to src/.
-// fuerza / boxeo stay empty until the user picks a clip quality.
+// fuerza / boxeo: Seedance 2.5 demo clips (5 s, 540 px, no audio), each QA-reviewed frame by frame.
 // fuerza: keyed by exercise name exactly as in FUERZA (data.js), e.g. 'Sentadilla goblet': 'media/fuerza/sentadilla.mp4'.
 // boxeo: keyed by week index starting at 0 (week 1 = 0), shown in the Técnica part of the session.
 window.MEDIA = {
@@ -29,6 +29,31 @@ window.MEDIA = {
     C6: 'media/recetas/C6.jpg',
     D1: 'media/recetas/D1.jpg'
   },
-  fuerza: {},
-  boxeo: {}
+  fuerza: {
+    'Sentadilla goblet': 'media/fuerza/sentadilla-goblet.mp4',
+    'Peso muerto rumano con mancuernas': 'media/fuerza/peso-muerto-rumano.mp4',
+    'Remo a una mano con mancuerna': 'media/fuerza/remo-una-mano.mp4',
+    'Press de pecho en el piso con mancuernas': 'media/fuerza/press-pecho-piso.mp4',
+    'Press de hombro con mancuernas': 'media/fuerza/press-de-hombro.mp4',
+    'Core: plancha y dead bug': 'media/fuerza/dead-bug.mp4',
+    'Zancadas con mancuernas': 'media/fuerza/zancadas.mp4',
+    'Puente de glúteo con mancuerna': 'media/fuerza/puente-gluteo.mp4',
+    'Lagartijas': 'media/fuerza/lagartijas.mp4',
+    'Pájaros con mancuernas': 'media/fuerza/pajaros.mp4',
+    'Paseo del granjero a una mano': 'media/fuerza/paseo-granjero.mp4'
+  },
+  // Week 6 (key 5, uppercut) left out on purpose: both generations dropped the hand before punching.
+  boxeo: {
+    0: 'media/boxeo/semana-1.mp4',
+    1: 'media/boxeo/semana-2.mp4',
+    2: 'media/boxeo/semana-3.mp4',
+    3: 'media/boxeo/semana-4.mp4',
+    4: 'media/boxeo/semana-5.mp4',
+    6: 'media/boxeo/semana-7.mp4',
+    7: 'media/boxeo/semana-8.mp4',
+    8: 'media/boxeo/semana-9.mp4',
+    9: 'media/boxeo/semana-10.mp4',
+    10: 'media/boxeo/semana-11.mp4',
+    11: 'media/boxeo/semana-12.mp4'
+  }
 };
