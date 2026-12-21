@@ -130,6 +130,14 @@ const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 14 14" aria-
 // ───────── Hoy ─────────
 // Primera pantalla: reloj y frase lado a lado, la acción, y solo lo que sigue. El día completo se abre aparte.
 let hoyAll = false, hoyDrawn = false;
+// Agua: vasos del día contra la meta (Ajustes). El ritmo reparte la meta entre el desayuno y la hora de dormir.
+const aguaMeta = () => Math.min(20, Math.max(1, Math.round(+S.perfil.aguaMeta || 8)));
+function aguaHTML(day, plan, h) {
+  const meta = aguaMeta(), v = day.agua || 0, b0 = plan.find((b) => b.kind !== 'sueno'), zz = plan.find((b) => b.kind === 'sueno');
+  const ini = b0 ? b0.s : 6, fin = zz ? zz.s : 22, toca = h <= ini ? 0 : h >= fin ? meta : Math.floor(meta * (h - ini) / (fin - ini)), abajo = toca - v;
+  const msg = v >= meta ? 'Meta cumplida.' : abajo >= 2 ? `Vas ${abajo} vasos abajo para esta hora.` : abajo === 1 ? 'Vas 1 vaso abajo para esta hora.' : 'Vas a buen ritmo.';
+  return `<div class="card agua"><div class="n"><p class="serif">Agua: ${v} de ${meta} vasos</p><small>${msg}</small><span class="gotas" aria-hidden="true">${Array.from({ length: meta }, (_, i) => `<i class="${i < v ? 'y' : ''}"></i>`).join('')}</span></div><button type="button" class="menos" data-agua="-1" aria-label="Quitar un vaso"${v ? '' : ' disabled'}>−</button><button type="button" class="btn" data-agua="1">+ Vaso</button></div>`;
+}
 function renderHoy() {
   const now = new Date(), k = key(now), day = getDay(k), plan = dayPlan(now), h = now.getHours() + now.getMinutes() / 60;
   const cands = plan.filter((b) => b.kind !== 'sueno' && b.kind !== 'trabajo');
@@ -165,6 +173,7 @@ function renderHoy() {
       <div><span class="when">${esc(when)}</span><h1>${head}</h1><p class="sub serif">${esc(sub)}</p></div>
     </div>
     <div class="actions">${btn}${focus && focus.now && focus.b.track && focus.b.act ? `<button type="button" class="mk solo" data-toggle="${focus.b.id}" aria-pressed="false" aria-label="Marcar ${esc(focus.b.title)} como hecho">✓</button>` : ''}<span class="count">${n} de ${tr.length} bloques<br>cumplidos hoy</span></div>
+    ${aguaHTML(day, plan, h)}
     ${showSleep ? `<div class="card sleep"><p class="serif">¿Cómo dormiste?</p><div class="scale" role="group" aria-label="Calidad del sueño del 1 al 5">${[1, 2, 3, 4, 5].map((v) => `<button type="button" data-sleep="${v}" aria-pressed="${day.sleep === v}">${v}</button>`).join('')}</div></div>` : ''}
     ${after.length ? `<p class="label">Después</p>${after.map((b) => rowHTML(b, day, false)).join('')}` : ''}
     <button type="button" class="more" data-act="hoy-all" aria-expanded="${hoyAll}">${hoyAll ? 'Ocultar el día completo' : 'Ver el día completo'}${CHEV}</button>
@@ -527,6 +536,9 @@ function openAjustes() {
     <div class="actions"><button class="btn ghost" type="button" data-act="backup-copy">Copiar respaldo</button><button class="btn ghost" type="button" data-act="backup-restore">Restaurar respaldo</button></div>
     <div id="backupBox" aria-live="polite"></div>
     <p class="label">Nube y Muse</p><div id="nubeBox"></div>
+    <p class="label">Agua</p><p class="sub serif">Vasos al día. El conteo empieza de cero cada mañana.</p>
+    <div class="pair"><div><label for="aguaMeta">Meta diaria</label><input class="field" id="aguaMeta" inputmode="numeric" value="${aguaMeta()}"></div><div style="align-self:end"><button class="btn ghost wide" type="button" data-act="agua-meta">Guardar meta</button></div></div>
+    <p class="count" id="aguaMsg" aria-live="polite"></p>
     <p class="label">Coach</p><p class="sub serif">El coach dentro de la app todavía no está conectado. Mientras tanto te acompaña Muse por mensaje, con tus mismos datos.</p>
     <div class="actions"><button class="btn ghost wide" type="button" data-sheetclose="1">Cerrar</button></div>`, 'ajustes');
   nubeStatus();
@@ -581,7 +593,7 @@ async function nubeSync(full) {
       nube.upd[k] = v.updated; changed = true;
     }
     if (st.perfil && st.perfil.updated > (nube.updP || 0)) {
-      S.perfil = nube.pendP ? Object.assign({}, st.perfil.data, { pesos: mergePesos(S.perfil.pesos, st.perfil.data.pesos) }) : Object.assign({ pesos: [] }, st.perfil.data);
+      S.perfil = nube.pendP ? Object.assign({}, st.perfil.data, S.perfil.aguaMeta ? { aguaMeta: S.perfil.aguaMeta } : {}, { pesos: mergePesos(S.perfil.pesos, st.perfil.data.pesos) }) : Object.assign({ pesos: [] }, st.perfil.data);
       nube.updP = st.perfil.updated; changed = true;
     }
     nube.since = st.now;
@@ -659,6 +671,7 @@ function mergeDay(mine, theirs) {
   out.done = Object.assign({}, theirs.done || {}, mine.done || {});
   out.ses = Object.assign({}, theirs.ses || {}, mine.ses || {});
   ['sleep', 'comida', 'cierre'].forEach((f) => { if (!mine[f] && theirs[f]) out[f] = theirs[f]; });
+  out.agua = Math.max(mine.agua || 0, theirs.agua || 0) || undefined; if (!out.agua) delete out.agua;
   return out;
 }
 function backupApply(txt) {
@@ -855,6 +868,8 @@ document.addEventListener('click', (e) => {
   if (t.dataset.receta) { openReceta([t.dataset.receta]); return; }
   if (t.dataset.menu) { openReceta(MENU[+t.dataset.menu]); return; }
   if (t.dataset.sleep) { getDay(k).sleep = +t.dataset.sleep; saveDay(k); route(); return; }
+  if (t.dataset.agua) { const d = getDay(k); d.agua = Math.max(0, (d.agua || 0) + +t.dataset.agua); saveDay(k); route(); return; }
+  if (t.dataset.act === 'agua-meta') { const v = Math.round(numIn($('aguaMeta').value)); if (!(v >= 1 && v <= 20)) { $('aguaMsg').textContent = 'Escribe un número de vasos entre 1 y 20.'; return; } S.perfil.aguaMeta = v; savePerfil(); $('aguaMsg').textContent = 'Meta guardada: ' + v + ' vasos al día.'; route(); return; }
   if (t.dataset.wsel) { weekSel = +t.dataset.wsel; renderSemana(); return; }
   if (t.dataset.food) { const day = getDay(k), ok = t.dataset.food === 'ok'; day.comida = { ok, nota: ok ? '' : (day.comida && day.comida.nota) || '' }; saveDay(k); renderMesa(); return; }
   if (t.dataset.chip) {
