@@ -13,11 +13,11 @@
     if (w >= 1 && w <= 5) {
       const ms = T(19, 20), me = w === 3 ? T(20, 5) : T(20, 20);
       const main = {
-        1: B('main', ms, me, 'entreno', 'Boxeo', 'Técnica y rounds de sombra · 60 min', { act: 'boxeo' }),
+        1: B('main', ms, me, 'entreno', 'Hombro y brazos', 'Boxeo 20 min + fuerza 40 min', { act: 'fA', box: true }),
         2: B('main', ms, me, 'datos', 'Análisis de datos', 'Concepto nuevo · 60 min', { act: 'datos', mode: 'concepto' }),
-        3: B('main', ms, me, 'entreno', 'Fuerza ligera', 'Cuerpo completo · 45 min', { act: 'ligera' }),
+        3: B('main', ms, me, 'entreno', 'Pecho alto y espalda alta', 'Fuerza · 45 min', { act: 'fB' }),
         4: B('main', ms, me, 'datos', 'Análisis de datos', 'Práctica con datos reales · 60 min', { act: 'datos', mode: 'practica' }),
-        5: B('main', ms, me, 'entreno', 'Boxeo', 'Técnica y rounds de sombra · 60 min', { act: 'boxeo' })
+        5: B('main', ms, me, 'entreno', 'Pierna y hombro lateral', 'Boxeo 20 min + fuerza 40 min', { act: 'fC', box: true })
       }[w];
       const list = [desayuno, ida, B('trabajo', 7, 17, 'trabajo', 'Trabajo', 'Hasta las 5:00', { track: false }), toefl(17),
         B('descanso', 18, T(18, 35), 'cuidado', 'Descanso', 'Al menos 15 minutos, sin pantalla', { track: false }),
@@ -27,7 +27,7 @@
       return [...list, sleep];
     }
     if (w === 6) return [desayuno, ida, B('trabajo', 7, 12, 'trabajo', 'Trabajo', 'Hasta las 12:00', { track: false }), toefl(12),
-      B('comida', 13, 14, 'comida', 'Comida', 'Método del plato', { track: false }), B('main', T(15, 30), T(16, 45), 'entreno', 'Fuerza fuerte', 'Cuerpo completo · 75 min', { act: 'fuerte' }),
+      B('comida', 13, 14, 'comida', 'Comida', 'Método del plato', { track: false }), B('main', T(15, 30), T(16, 45), 'entreno', 'Torso completo', 'Fuerza · sesión larga', { act: 'fD' }),
       bano('bano', T(16, 45), 17), B('datos', 18, T(19, 30), 'datos', 'Análisis de datos', 'Mini proyecto de la semana · 90 min', { act: 'datos', mode: 'proyecto' }), sleep];
     return [B('prep', 10, 12, 'comida', 'Desayunos de la semana', 'Muffins y bases opcionales'), B('revision', 12, 12.5, 'coach', 'Revisión con el coach', 'Peso, cintura y la semana', { act: 'coach' }), sleep];
   }

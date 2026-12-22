@@ -6,10 +6,10 @@ const PK = PERFIL === 'josue' ? '' : '-' + PERFIL;
 // Lo que cambia por persona fuera del horario: unidad de peso, desayuno en Mesa, contexto para el coach.
 // Este código es público (GitHub Pages): aquí no van edad, estatura, peso ni metas en cifras; eso vive en privado/.
 const PX = {
-  josue: { peso: 'kg', desayuno: 'Desayuno de las 5:15 · muffins de huevo del domingo',
-    objetivos: 'boxeo desde cero (técnica), fuerza con mancuernas 2 veces por semana, inglés intermedio-avanzado, análisis de datos y finanzas con IA, y perder grasa con comida saciante y alta en proteína',
+  josue: { peso: 'kg', pesoDias: [1, 4], pesoHora: 5, desayuno: 'Desayuno de las 5:15 · muffins de huevo del domingo',
+    objetivos: 'boxeo desde cero (técnica), fuerza con mancuernas 4 días por semana por grupos musculares (prioridad: hombro lateral, pecho alto, espalda alta y brazos), inglés intermedio-avanzado, análisis de datos y finanzas con IA, y perder grasa con comida saciante y alta en proteína',
     vida: 'Trabajo físicamente pesado de 7 a 5, se levanta a las 5:15 y duerme a las 10. Entre semana: podcast de noticias en inglés de ida, podcast TOEFL de regreso, baño y descanso, cocina a las 6:35, bloque principal a las 7:20, cena a las 8:35 e inglés en cama a las 9:15.' },
-  yari: { peso: 'kg', desayuno: 'Tu día: desayuno con proteína a las 8:00, comida con proteína a la 1:00 y la cena con Josué en tu porción',
+  yari: { peso: 'kg', pesoDias: [0], pesoHora: 8, desayuno: 'Tu día: desayuno con proteína a las 8:00, comida con proteína a la 1:00 y la cena con Josué en tu porción',
     objetivos: 'bajar grasa sin perder músculo, a un ritmo lento (0.25–0.35 kg por semana), fuerza en gimnasio con enfoque en glúteo y pierna 4 días por semana, y comer unos 90 g de proteína al día repartidos en tres comidas',
     vida: 'Mujer. Trabajo ligeramente físico de 9 a 6; se levanta a las 8 y duerme a las 11. Gimnasio lunes, martes y jueves a las 6:20 pm y sábado a las 9:15; cena con Josué a las 8:35. Su disposición al cambio es baja: pocos cambios y fáciles.' }
 }[PERFIL];
@@ -197,14 +197,22 @@ function buildSession(b, d) {
     const [tema, desc, cues] = BOXEO[w - 1];
     return { type: 'boxeo', title: 'Boxeo', subtitle: `Semana ${w} · ${tema}`, entreno: true, parts: [
       { name: 'Calentamiento', min: 10, body: `<p class="prose serif">Movilidad de cuello, hombros y cadera; luego saltos simulando cuerda y desplazamientos suaves.</p><ul class="cues"><li>2 min de movilidad</li><li>3 rondas de 1 min de saltos y 30 s de descanso</li><li>2 min de desplazamientos en guardia</li></ul>` },
-      { name: 'Técnica', min: 20, body: `<p class="prose serif">${esc(desc)}</p><ul class="cues">${cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul><p class="sub serif">Lento frente al espejo. Graba un minuto al final para compararlo.</p>` },
-      { name: 'Rounds', min: 20, rounds: 5, body: `<p class="prose serif">Cinco rounds de sombra de 3 minutos con 1 de descanso. Aplica «${esc(tema.toLowerCase())}» en cada uno.</p>` },
+      ...boxParts(w, 20, 5),
       { name: 'Core', min: 5, body: `<ul class="cues"><li>Plancha 40 s</li><li>Dead bug 12 por lado</li><li>Plancha lateral 30 s por lado</li></ul>` },
       { name: 'Estirar', min: 5, body: `<p class="prose serif">Hombros, pecho, cadera y pantorrillas, 30 segundos cada uno, respirando lento.</p>` }] };
   }
   if (FUERZA[b.act]) {
-    const list = FUERZA[b.act], prev = lastSets(b.act, d);
-    return { type: b.act, title: b.title, subtitle: `Semana ${w} · ${w % 4 === 0 ? 'semana suave: baja un poco el peso' : 'progresión doble'}`, entreno: true, sets: {}, prev, list, parts: [
+    const prog = PROG(b.act), list = prog ? FUERZA[b.act].map((x) => [x[0], setsFor(x, w), repsFor(x, w), x[3], x[4] || {}]) : FUERZA[b.act];
+    const last = lastSes(b.act, d), prev = (last && last.sets) || {}, prevRpe = (last && last.rpe) || {};
+    if (prog) {
+      const box = b.box ? boxParts(w, 8, 3) : [];
+      const warm = b.box ? [] : [{ name: 'Calentamiento', min: b.act === 'fD' ? 8 : 6, body: `<p class="prose serif">Prepara el hombro sin cansarlo.</p><ul class="cues"><li>Círculos de brazos, 30 s hacia cada lado</li><li>Rotación externa acostado de lado con 2 kg, 12 por brazo</li><li>Una serie ligera del primer ejercicio, con la mitad del peso</li></ul>` }];
+      const ej = 60 - box.reduce((a, p) => a + p.min, 0) - warm.reduce((a, p) => a + p.min, 0) - 4;
+      return { type: b.act, title: b.title, subtitle: `Semana ${w} · ${FASE[fase(w)]}`, entreno: true, sets: {}, rpe: {}, prev, prevRpe, list, w, parts: [...box, ...warm,
+        { name: 'Ejercicios', min: b.act === 'fD' ? 55 : b.act === 'fB' ? 33 : ej, strength: true, body: `<p class="sub serif">${b.box ? 'El boxeo ya te calentó: haz una serie ligera del primer ejercicio y empieza.' : 'Toca un video para verlo grande.'}</p>` },
+        { name: 'Estirar', min: 4, body: `<p class="prose serif">Pecho en el marco de una puerta, hombros cruzando el brazo y espalda alta, 30 segundos cada uno.</p>` }] };
+    }
+    return { type: b.act, title: b.title, subtitle: `Semana ${w} · ${w % 4 === 0 ? 'semana suave: baja un poco el peso' : 'progresión doble'}`, entreno: true, sets: {}, rpe: {}, prev, prevRpe, list, w, parts: [
       { name: 'Calentamiento', min: b.act === 'fuerte' ? 10 : 8, body: b.act === 'fuerte' || b.act === 'ligera' ? `<p class="prose serif">Cinco minutos de movilidad y luego una serie ligera de cada ejercicio, sin cansarte.</p>` : `<p class="prose serif">Cinco minutos de bicicleta o caminadora, 10 sentadillas sin peso y 10 puentes de glúteo. Luego una serie ligera del primer ejercicio.</p>` },
       { name: 'Ejercicios', min: b.act === 'fuerte' ? 55 : b.act === 'ligera' ? 32 : 47, strength: true, body: Object.keys(MEDIA_FUERZA).length ? '<p class="sub serif">Toca un video para verlo grande.</p>' : '' },
       { name: 'Estirar', min: 5, body: `<p class="prose serif">Cadera, isquios, pecho y espalda, 30 segundos cada uno.</p>` }] };
@@ -221,10 +229,44 @@ function buildSession(b, d) {
   if (b.act === 'lectura') return { type: 'lectura', title: 'Lectura en inglés', subtitle: 'Finanzas y datos', parts: [{ name: 'Leer', min: 30, reading: true, body: `<p class="prose serif">Lee treinta minutos en inglés: un informe anual, un artículo de finanzas o un capítulo. Anota las palabras nuevas.</p>` }] };
   return null;
 }
-function lastSets(type, d) {
+function lastSes(type, d) {
   const keys = Object.keys(S.days).filter((k) => fromKey(k) < midnight(d)).sort().reverse();
-  for (const k of keys) { const s = S.days[k].ses && S.days[k].ses.main; if (s && s.type === type && s.sets) return s.sets; }
-  return {};
+  for (const k of keys) { const s = S.days[k].ses && S.days[k].ses.main; if (s && s.type === type && s.sets) return s; }
+  return null;
+}
+// Boxeo: técnica de la semana y rounds de sombra (la sesión completa de 60 min o la parte corta antes de la fuerza).
+function boxParts(w, tecMin, rounds) {
+  const [tema, desc, cues] = BOXEO[w - 1];
+  return [{ name: rounds < 5 ? 'Boxeo' : 'Técnica', min: tecMin, boxTec: true, body: `<p class="label" style="margin-top:0">Semana ${w} · ${esc(tema)}</p><p class="prose serif">${esc(desc)}</p><ul class="cues">${cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul><p class="sub serif">${rounds < 5 ? 'Empieza con un minuto de saltos y desplazamientos; luego la técnica, lento frente al espejo.' : 'Lento frente al espejo. Graba un minuto al final para compararlo.'}</p>` },
+    { name: 'Rounds', min: rounds * 4, rounds, body: `<p class="prose serif">${rounds === 5 ? 'Cinco' : 'Tres'} rounds de sombra de 3 minutos con 1 de descanso. Aplica «${esc(tema.toLowerCase())}» en cada uno.</p>` }];
+}
+// ───────── Programa de fuerza de Josué (desde el 4 ene 2027) ─────────
+// Ciclos de 4 semanas: base (1–3), volumen (5–7), fuerza (9–11); las semanas 4, 8 y 12 son suaves.
+// Doble progresión: mismo peso hasta completar todas las series en el tope del rango; la app solo sugiere y él decide.
+const PROG = (t) => /^f[A-D]$/.test(t);
+const fase = (w) => (w % 4 === 0 ? 'suave' : w >= 9 ? 'fuerza' : w >= 5 ? 'volumen' : 'base');
+const FASE = { base: 'base: técnica primero', volumen: 'volumen: una serie más en lo prioritario', fuerza: 'fuerza: rangos más bajos y más peso', suave: 'semana suave: una serie menos' };
+const setsFor = (x, w) => { const f = fase(w), o = x[4] || {}; return f === 'suave' ? Math.max(2, x[1] - 1) : f === 'volumen' && o.prio ? x[1] + 1 : x[1]; };
+const repsFor = (x, w) => (fase(w) === 'fuerza' && !(x[4] || {}).chico && rango(x[2]) && rango(x[2])[0] >= 10 ? String(x[2]).replace(/^(\d+)(–(\d+))?/, (m, a, b, c) => (a - 2) + (c ? '–' + (c - 2) : '')) : x[2]);
+const rango = (reps) => { const t = String(reps); if (/\d\s*(s|m)\b/.test(t)) return null; const m = t.match(/^(\d+)(?:–(\d+))?/); return m ? [+m[1], +(m[2] || m[1])] : null; };
+const numW = (v) => { const n = parseFloat(String(v || '').replace(',', '.')); return n > 0 ? n : 0; };
+const fmtW = (n) => String(Math.round(n * 10) / 10);
+// Sugerencia para un ejercicio a partir de la última vez: { txt, w } (w = carga que se puede aplicar con un toque).
+function sugerencia(x, sets, rpe, w) {
+  const [name, , reps, , o = {}] = x, r = rango(reps), u = PX.peso, done = (sets || []).filter((s) => s && (s.ok || s.r));
+  const W = Math.max(0, ...done.map((s) => numW(s.w)));
+  if (!W) { const t = TECNICA[name]; return t && t[0] !== 'Peso corporal' ? { txt: 'Carga inicial sugerida: ' + t[0] + '. Ajusta hasta que las últimas dos repeticiones cuesten.' } : null; }
+  if (!r) return null;
+  if (fase(w) === 'suave') return { txt: `Semana suave: ${fmtW(W)} ${u}, una serie menos y deja 3 repeticiones de sobra.`, w: W };
+  const reps_ = done.map((s) => +s.r || 0), bajo = reps_.filter((n) => n < r[0]).length;
+  const meta = o.chico && W < 13 ? r[1] + 2 : r[1];
+  if (bajo >= 2) return { txt: `Repite ${fmtW(W)} ${u}: quedaste debajo del mínimo. Si vuelve a pasar, baja un 10 %.`, w: W };
+  if (reps_.length && reps_.every((n) => n >= meta)) {
+    if (rpe === 3) return { txt: `Repite ${fmtW(W)} ${u}: llegaste arriba, pero al límite.`, w: W };
+    const N = W + (o.chico ? 1 : 2);
+    return { txt: `Sube a ${fmtW(N)} ${u} (o el salto más chico de tus mancuernas): completaste todo arriba.`, w: N };
+  }
+  return { txt: `Repite ${fmtW(W)} ${u} y busca una repetición más${o.chico && W < 13 && reps_.every((n) => n >= r[1]) ? ` (en este, sube cuando llegues a ${meta})` : ''}.`, w: W };
 }
 // Video de apoyo (Higgsfield): solo si existe el archivo en media.js; si no, no se muestra nada.
 const MEDIA_FUERZA = (window.MEDIA && window.MEDIA.fuerza) || {}, MEDIA_BOXEO = (window.MEDIA && window.MEDIA.boxeo) || {};
@@ -285,7 +327,7 @@ function sessionRing() {
   return { svg, top, big, low };
 }
 // Descanso entre series: 90 s. La barra de abajo lo deja siempre a la vista, aunque bajes por los ejercicios.
-const REST = 90, resting = () => !!(sess && sess.rest && Date.now() - sess.rest < REST * 1000), restLeft = () => Math.max(0, REST - (Date.now() - sess.rest) / 1000);
+const REST = 90, restLen = () => (sess && sess.restLen) || REST, resting = () => !!(sess && sess.rest && Date.now() - sess.rest < restLen() * 1000), restLeft = () => Math.max(0, restLen() - (Date.now() - sess.rest) / 1000);
 function setsCount() { const total = sess.list.reduce((a, x) => a + x[1], 0), done = Object.values(sess.sets).reduce((a, x) => a + x.filter((s) => s && s.ok).length, 0); return [done, total]; }
 function updateRest() {
   const root = $('restRoot'), p = sess && sess.parts[sess.idx];
@@ -295,7 +337,7 @@ function updateRest() {
   const t = on ? fmtMin(restLeft()) : fmtMin(elapsed()), l = (on ? 'Descanso' : sess.runStart ? 'Sesión en marcha' : 'Sesión en pausa') + ` · ${done} de ${total} series`;
   let bar = root.querySelector('.restbar');
   if (!bar || bar.classList.contains('resting') !== on) {
-    root.innerHTML = `<div class="restbar${on ? ' resting' : ''}" role="status"><span class="t" id="rbT"></span><span class="l" id="rbL"></span><button type="button" data-act="${on ? 'rest-skip' : 'rest'}">${on ? 'Saltar' : 'Descanso 90 s'}</button></div>`;
+    root.innerHTML = `<div class="restbar${on ? ' resting' : ''}" role="status"><span class="t" id="rbT"></span><span class="l" id="rbL"></span><button type="button" data-act="${on ? 'rest-skip' : 'rest'}">${on ? 'Saltar' : `Descanso ${restLen()} s`}</button></div>`;
     bar = root.querySelector('.restbar');
   }
   $('rbT').textContent = t; $('rbL').textContent = l;
@@ -321,14 +363,18 @@ function renderSesion() {
   const p = sess.parts[sess.idx], ring = sessionRing();
   const partsHTML = sess.parts.map((x, i) => `<span class="${i < sess.idx ? 'd' : i === sess.idx ? 'c' : ''}">${esc(x.name)}</span>`).join('<span>·</span>');
   let extra = '';
-  if (p.strength) extra = sess.list.map(([name, sets, reps], ei) => {
-    const prev = sess.prev[name] || [], cur = sess.sets[name] || [];
-    const tgt = (String(reps).match(/^\d+/) || [''])[0];
-    return `<div class="ex">${clipHTML(MEDIA_FUERZA[name], name, true)}<b class="serif">${esc(name)}</b><small>${sets} × ${esc(reps)}${prev.length ? ' · la vez pasada: ' + prev.filter(Boolean).map((s) => `${esc(s.w || '—')}×${esc(s.r || '—')}`).join(', ') : ''}</small>
+  if (p.strength) extra = sess.list.map((x, ei) => {
+    const [name, sets, reps, rest, o = {}] = x, prev = sess.prev[name] || [], cur = sess.sets[name] || [];
+    const tgt = (String(reps).match(/^\d+/) || [''])[0], tec = TECNICA[name], prog = PROG(sess.type), rpe = (sess.rpe || {})[name];
+    const sug = prog ? sugerencia(x, prev, (sess.prevRpe || {})[name], sess.w) : null;
+    const tecHTML = tec ? `<ul class="cues tec">${tec[1].map((c) => `<li>${esc(c)}</li>`).join('')}</ul><p class="err"><span aria-hidden="true">✕</span> Error común: ${esc(tec[2])}</p>` : '';
+    const sugHTML = sug ? `<p class="sug">${esc(sug.txt)}${sug.w ? ` <button type="button" class="usar" data-usar="${esc(name)}" data-uw="${fmtW(sug.w)}">Usar ${fmtW(sug.w)} ${PX.peso}</button>` : ''}</p>` : '';
+    const rpeHTML = prog ? `<div class="rpe" role="group" aria-label="Esfuerzo en ${esc(name)}">${['Sobró', 'Justo', 'Al límite'].map((t, i) => `<button type="button" data-rpe="${i + 1}" data-ex="${esc(name)}" aria-pressed="${rpe === i + 1}">${t}</button>`).join('')}</div>` : '';
+    return `<div class="ex">${clipHTML(MEDIA_FUERZA[name], name, true)}<b class="serif">${esc(name)}</b><small>${sets} × ${esc(reps)}${prog && rest ? ` · descanso ${rest} s` : ''}${prev.length ? ' · la vez pasada: ' + prev.filter(Boolean).map((s) => `${esc(s.w || '—')}×${esc(s.r || '—')}`).join(', ') : ''}</small>${o.par ? '<small class="par">En pareja con el siguiente: sin descanso entre los dos.</small>' : ''}${tecHTML}${sugHTML}
       ${Array.from({ length: sets }, (_, si) => {
         // Se prellenan con lo de la vez pasada (en gris): lo normal es solo tocar ✓.
         const s = cur[si] || {}, pv = prev[si] || {}, wP = !s.w && !!pv.w, rP = !s.r && !!pv.r;
-        return `<div class="set"><span class="serif">${si + 1}</span><label class="sr" for="w${ei}-${si}">Peso en ${PX.peso === 'kg' ? 'kilos' : 'libras'}</label><input id="w${ei}-${si}" class="${wP ? 'prev' : ''}" inputmode="decimal" enterkeyhint="next" placeholder="${PX.peso}" value="${esc(s.w || pv.w || '')}" data-ex="${esc(name)}" data-si="${si}" data-f="w"><label class="sr" for="r${ei}-${si}">Repeticiones</label><input id="r${ei}-${si}" class="${rP ? 'prev' : ''}" inputmode="numeric" enterkeyhint="done" placeholder="${tgt || 'reps'}" value="${esc(s.r || pv.r || '')}" data-ex="${esc(name)}" data-si="${si}" data-f="r"><button type="button" class="ok" aria-pressed="${!!s.ok}" aria-label="Serie ${si + 1} de ${esc(name)} hecha" data-ex="${esc(name)}" data-si="${si}" data-ei="${ei}" data-f="ok">✓</button></div>`; }).join('')}</div>`;
+        return `<div class="set"><span class="serif">${si + 1}</span><label class="sr" for="w${ei}-${si}">Peso en ${PX.peso === 'kg' ? 'kilos' : 'libras'}</label><input id="w${ei}-${si}" class="${wP ? 'prev' : ''}" inputmode="decimal" enterkeyhint="next" placeholder="${PX.peso}" value="${esc(s.w || pv.w || '')}" data-ex="${esc(name)}" data-si="${si}" data-f="w"><label class="sr" for="r${ei}-${si}">Repeticiones</label><input id="r${ei}-${si}" class="${rP ? 'prev' : ''}" inputmode="numeric" enterkeyhint="done" placeholder="${tgt || 'reps'}" value="${esc(s.r || pv.r || '')}" data-ex="${esc(name)}" data-si="${si}" data-f="r"><button type="button" class="ok" aria-pressed="${!!s.ok}" aria-label="Serie ${si + 1} de ${esc(name)} hecha" data-ex="${esc(name)}" data-si="${si}" data-ei="${ei}" data-f="ok">✓</button></div>`; }).join('')}${rpeHTML}</div>`;
   }).join('');
   if (p.data) extra = `<p class="label">Tareas</p>${sess.tasks.map((t, i) => `<div class="row${sess.checks[i] ? ' done' : ''}"><span class="n"><b class="serif" style="font-size:17px">${esc(t)}</b></span><button type="button" class="mk" data-check="${i}" aria-pressed="${!!sess.checks[i]}" aria-label="Tarea ${i + 1} hecha"><span class="m">${sess.checks[i] ? '✓' : ''}</span></button></div>`).join('')}
     <p class="label">Notas y preguntas</p><label class="sr" for="sNotes">Notas</label><textarea id="sNotes" placeholder="Lo que entendiste, lo que no y lo que vas a verificar">${esc(sess.notes)}</textarea>
@@ -338,7 +384,8 @@ function renderSesion() {
   if (p.reading) extra = `<p class="label">Palabras nuevas</p><label class="sr" for="sText">Palabras nuevas</label><textarea id="sText" style="min-height:110px" placeholder="Una por línea">${esc(sess.text)}</textarea>
     <div class="actions"><button class="btn ghost" type="button" data-ask="lectura">Explícame estas palabras</button></div><div class="reply serif" id="sReply" aria-live="polite">${sess.reply ? '<span class="who">Coach</span>' + esc(sess.reply) : ''}</div>`;
   const last = sess.idx === sess.parts.length - 1;
-  const ending = sess.ending ? `<div class="card"><p class="serif">${sess.entreno ? '¿Qué tan dura fue la sesión?' : '¿Terminamos?'}</p>${sess.entreno ? `<div class="scale ten" role="group" aria-label="Esfuerzo del 1 al 10">${Array.from({ length: 10 }, (_, i) => `<button type="button" data-effort="${i + 1}" aria-pressed="${sess.effort === i + 1}">${i + 1}</button>`).join('')}</div>` : ''}<div class="actions"><button class="btn accent" type="button" data-act="save">Guardar y volver</button><button class="btn ghost" type="button" data-act="unend">Seguir</button></div></div>` : '';
+  const proxima = sess.ending && PROG(sess.type) ? sess.list.map((x) => { const g = sugerencia(x, sess.sets[x[0]], (sess.rpe || {})[x[0]], Math.min(12, sess.w + 1)); return g && g.w ? `<li><b>${esc(x[0])}:</b> ${esc(g.txt)}</li>` : ''; }).join('') : '';
+  const ending = sess.ending ? `<div class="card">${proxima ? `<p class="label" style="margin-top:0">Para la próxima vez</p><ul class="cues">${proxima}</ul><p class="count">Es solo una sugerencia: la aplicas tú con «Usar» en la siguiente sesión.</p>` : ''}<p class="serif">${sess.entreno ? '¿Qué tan dura fue la sesión?' : '¿Terminamos?'}</p>${sess.entreno ? `<div class="scale ten" role="group" aria-label="Esfuerzo del 1 al 10">${Array.from({ length: 10 }, (_, i) => `<button type="button" data-effort="${i + 1}" aria-pressed="${sess.effort === i + 1}">${i + 1}</button>`).join('')}</div>` : ''}<div class="actions"><button class="btn accent" type="button" data-act="save">Guardar y volver</button><button class="btn ghost" type="button" data-act="unend">Seguir</button></div></div>` : '';
   $('view').innerHTML = `
     <div class="sesbar"><a href="#hoy" class="count">← Hoy · se guarda</a><span class="count">${esc(sess.subtitle)}</span></div>
     <h2 class="serif">${esc(sess.title)}</h2>
@@ -346,7 +393,7 @@ function renderSesion() {
     <div class="ring${p.strength ? ' small' : ''}"><svg id="sRing" viewBox="0 0 290 290" role="img" aria-label="Temporizador">${ring.svg}</svg>
       <div class="center"><span class="when" id="sTop">${esc(ring.top)}</span><span class="big" id="sBig">${ring.big}</span><span class="count" id="sLow">${esc(ring.low)}</span></div></div>
     <div class="actions"><button class="btn wide" type="button" data-act="play">${sess.runStart ? 'Pausar' : sess.acc ? 'Seguir' : 'Iniciar'}</button><button class="btn ghost" type="button" data-act="${last ? 'end' : 'next'}">${last ? 'Terminar' : 'Siguiente parte'}</button></div>
-    <p class="label">${esc(p.name)} · ${p.min} min</p>${sess.type === 'boxeo' && p.name === 'Técnica' ? clipHTML(MEDIA_BOXEO[progWeek(fromKey(sess.dayKey)) - 1], 'Técnica de la semana') : ''}${p.body}${extra}${ending}
+    <p class="label">${esc(p.name)} · ${p.min} min</p>${p.boxTec ? clipHTML(MEDIA_BOXEO[progWeek(fromKey(sess.dayKey)) - 1], 'Técnica de la semana') : ''}${p.body}${extra}${ending}
     <div class="actions" style="margin-top:var(--s6)"><button class="btn danger" type="button" data-act="discard">Descartar sesión</button></div>`;
   updateRest();
 }
@@ -364,6 +411,7 @@ function saveSession() {
   // Minutos reales: lo que corrió el reloj en cada parte, no la duración planeada.
   const rec = { type: sess.type, min: Math.round(((sess.spent || []).reduce((a, x) => a + (x || 0), 0) + elapsed()) / 60), effort: sess.effort || null, at: Date.now() };
   if (sess.sets) rec.sets = sess.sets;
+  if (sess.rpe) { const r = {}; for (const k in sess.rpe) if (sess.rpe[k]) r[k] = sess.rpe[k]; if (Object.keys(r).length) rec.rpe = r; }
   if (sess.text) rec.text = sess.text;
   if (sess.notes) rec.notes = sess.notes;
   if (sess.reply) rec.reply = sess.reply.slice(0, 4000);
@@ -490,7 +538,7 @@ function compraHTML(d) {
 }
 
 // ───────── Avance ─────────
-const PLAN_TOTAL = { boxeo: 24, fuerza: 24, ingles: 48, datos: 36 };
+const PLAN_TOTAL = { boxeo: 24, fuerza: 48, ingles: 48, datos: 36 };
 function renderAvance() {
   const today = midnight(new Date()), pd = progDay(today);
   const counts = { boxeo: 0, fuerza: 0, ingles: 0, datos: 0, comida: 0 };
@@ -498,13 +546,14 @@ function renderAvance() {
     const d = fromKey(k); if (d < START) return;
     const day = S.days[k], plan = dayPlan(d);
     plan.forEach((b) => { if (!day.done || !day.done[b.id]) return;
+      if (b.box) counts.boxeo++;
       if (b.act === 'boxeo') counts.boxeo++; else if (FUERZA[b.act]) counts.fuerza++; else if (b.kind === 'comida' && b.track) counts.comida++; else if (b.act === 'datos') counts.datos++; else if (b.act === 'diario' || b.act === 'lectura') counts.ingles++; });
   });
   const skills = PERFIL === 'yari' ? [['Gimnasio', 'var(--accent)', counts.fuerza / 48, 66, counts.fuerza, 48], ['Comidas con proteína', 'var(--ochre)', counts.comida / 168, 53, counts.comida, 168]] : [['Boxeo', 'var(--accent)', counts.boxeo / PLAN_TOTAL.boxeo, 66, counts.boxeo, PLAN_TOTAL.boxeo], ['Fuerza', 'var(--ink)', counts.fuerza / PLAN_TOTAL.fuerza, 53, counts.fuerza, PLAN_TOTAL.fuerza], ['Inglés', 'var(--slate)', counts.ingles / PLAN_TOTAL.ingles, 40, counts.ingles, PLAN_TOTAL.ingles], ['Datos', 'var(--olive)', counts.datos / PLAN_TOTAL.datos, 27, counts.datos, PLAN_TOTAL.datos]];
   const rings = skills.map(([, col, p, r]) => { const c = 2 * Math.PI * r; return `<circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="75" cy="75" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-dasharray="${f1(c * Math.min(1, p))} ${f1(c)}" transform="rotate(-90 75 75)"/>`; }).join('');
   const grid = Array.from({ length: 12 }, (_, i) => `<span class="wk" aria-hidden="true">${i + 1}</span>`).join('') + Array.from({ length: 84 }, (_, i) => { const col = i % 12, row = Math.floor(i / 12), n = col * 7 + row, d = addDays(START, n); let cls = ''; if (d <= today) { const r = ratio(d); cls = r >= 1 ? 'c' : r > 0 ? 'p' : d < today ? 'n' : ''; } if (+d === +today) cls += ' h'; return `<span class="${cls}" title="${d.getDate()} ${MONTHS[d.getMonth()]}"></span>`; }).join('');
   const pesos = (S.perfil.pesos || []).filter((p) => p.peso).sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
-  let pesoHTML = '<p class="sub serif">Escribe tu peso aquí, en ayunas, una vez por semana; con dos registros aparece la línea.</p>';
+  let pesoHTML = `<p class="sub serif">Escribe tu peso aquí, en ayunas${PERFIL === 'josue' ? ', los lunes y jueves' : ', una vez por semana'}; con dos registros aparece la línea.</p>`;
   if (pesos.length >= 2) {
     // Escala mínima de ±5 lb (±2 kg): dos registros cercanos no se dibujan como una caída fuerte.
     const vals = pesos.map((p) => +p.peso), mn = Math.min(...vals), mx = Math.max(...vals), mid = (mx + mn) / 2, half = Math.max((mx - mn) / 2, PX.peso === 'kg' ? 2 : 5), W = 300, H = 70;
@@ -513,6 +562,12 @@ function renderAvance() {
     pesoHTML = `<p class="big-line">${diff <= 0 ? '−' : '+'}${Math.abs(diff).toFixed(1)} ${PX.peso} desde el primer registro</p><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Peso: de ${vals[0]} a ${vals[vals.length - 1]} ${PX.peso}"><polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${pts.split(' ').pop().split(',')[0]}" cy="${pts.split(' ').pop().split(',')[1]}" r="4" fill="var(--accent)"/></svg><div class="count" style="display:flex;justify-content:space-between"><span>${fch(pesos[0].fecha)} · ${vals[0]} ${PX.peso}</span><span>${fch(pesos[pesos.length - 1].fecha)} · ${vals[vals.length - 1]} ${PX.peso}</span></div>`;
   } else if (pesos.length === 1) pesoHTML = `<p class="big-line">Primer registro: ${esc(pesos[0].peso)} ${PX.peso}. La línea aparece con el segundo.</p>`;
   const hoyMed = (S.perfil.pesos || []).find((p) => p.fecha === key(today)) || {};
+  // Marcas de los ejercicios principales: la mejor serie de la primera sesión contra la más reciente.
+  const MARCAS = ['Press inclinado con mancuernas', 'Press de hombro con mancuernas', 'Remo a una mano con mancuerna', 'Elevaciones laterales'];
+  const marcas = PERFIL !== 'josue' ? '' : MARCAS.map((n) => {
+    const hist = Object.keys(S.days).filter((k) => fromKey(k) >= START).sort().map((k) => { const m = S.days[k].ses && S.days[k].ses.main, st = m && m.sets && m.sets[n]; if (!st) return null; const best = st.filter((x) => x && numW(x.w) && +x.r).sort((a, b) => numW(b.w) - numW(a.w) || b.r - a.r)[0]; return best ? fmtW(numW(best.w)) + ' × ' + best.r : null; }).filter(Boolean);
+    return hist.length ? `<div class="skill"><span>${esc(n)}</span><b>${hist.length > 1 ? esc(hist[0]) + ' → ' : ''}${esc(hist[hist.length - 1])}</b></div>` : '';
+  }).join('');
   const last7 = Array.from({ length: 7 }, (_, i) => S.days[key(addDays(today, -i))]).filter((d) => d && d.sleep);
   const sleepAvg = last7.length ? (last7.reduce((a, d) => a + d.sleep, 0) / last7.length).toFixed(1) : null;
   $('view').innerHTML = `
@@ -526,6 +581,7 @@ function renderAvance() {
     <div class="pair" style="margin-top:var(--s2)"><div><label for="peso">Peso en ayunas</label><input class="field" id="peso" inputmode="decimal" placeholder="— ${PX.peso}" value="${esc(hoyMed.peso || '')}"></div><div><label for="cintura">Cintura</label><input class="field" id="cintura" inputmode="decimal" placeholder="— cm" value="${esc(hoyMed.cintura || '')}"></div></div>
     <div class="actions"><button class="btn ghost" type="button" data-act="medidas">Guardar medidas</button><span class="count" id="medMsg" aria-live="polite"></span></div>
     <div style="margin-top:var(--s3)">${pesoHTML}</div>
+${PERFIL === 'josue' ? `<p class="label">Marcas de fuerza</p>${marcas || '<p class="sub serif">Aparecen con tu primera sesión: la mejor serie de cada ejercicio principal, de la primera vez a la última.</p>'}<p class="count" style="margin-top:8px">Peso en ${PX.peso} × repeticiones.</p>` : ''}
     <p class="label">Sueño</p><p class="big-line">${sleepAvg ? `Promedio de ${sleepAvg} de 5 en los últimos días registrados.` : 'Responde cada mañana cómo dormiste y aquí verás el promedio.'}</p>
 `;
 }
@@ -544,7 +600,8 @@ function openAjustes() {
   nubeStatus();
 }
 function openPeso() {
-  showSheet(`<h3 class="serif" id="sheetTitle">Domingo de medidas. <em>¿Cuánto pesas hoy?</em></h3><p class="sub serif">En ayunas, después de ir al baño. La cintura, cada dos semanas.</p>
+  const hoy = new Date(), dia = DAYS[hoy.getDay()], fotos = PERFIL === 'josue' && hoy.getDay() === 1 && (progDay(hoy) <= 7 || progWeek(hoy) % 4 === 0) && progDay(hoy) >= 1;
+  showSheet(`<h3 class="serif" id="sheetTitle">${dia[0].toUpperCase() + dia.slice(1)} de medidas. <em>¿Cuánto pesas hoy?</em></h3><p class="sub serif">En ayunas, después de ir al baño. ${PERFIL === 'josue' ? 'La cintura, a la altura del ombligo, sin apretar.' : 'La cintura, cada dos semanas.'}</p>${fotos ? '<p class="sub serif"><b>Hoy tocan fotos:</b> misma luz, misma hora y misma ropa; de frente, de lado y de espaldas.</p>' : ''}
     <div class="pair"><div><label for="sPeso">Peso</label><input class="field" id="sPeso" inputmode="decimal" placeholder="— ${PX.peso}"></div><div><label for="sCintura">Cintura</label><input class="field" id="sCintura" inputmode="decimal" placeholder="— cm"></div></div>
     <p class="sub serif" id="sMsg" aria-live="polite"></p>
     <div class="actions"><button class="btn accent wide" type="button" data-act="medidas-s">Guardar</button></div>
@@ -792,7 +849,7 @@ function checkPrompts() {
       <div class="actions"><button class="btn ghost wide" type="button" data-sclose="sleep-${k}">Ahora no</button></div>`, 'sleep');
     return;
   }
-  if (now.getDay() === 0 && h >= 8 && h < 21 && !(S.perfil.pesos || []).some((p) => p.fecha === k && p.peso) && !dismissed('peso-' + k)) { openPeso(); return; }
+  if (PX.pesoDias.includes(now.getDay()) && h >= PX.pesoHora && h < 21 && !(S.perfil.pesos || []).some((p) => p.fecha === k && p.peso) && !dismissed('peso-' + k)) { openPeso(); return; }
   const yk = key(addDays(now, -1)), yday = S.days[yk];
   const target = h >= cierreHour(now) ? k : h < 12 && yday && Object.keys(yday.done || {}).length ? yk : null;
   if (target && !getDay(target).cierre && !dismissed('cierre-' + target)) openCierre(target);
@@ -897,6 +954,8 @@ document.addEventListener('click', (e) => {
   else if (t.dataset.act === 'rest') { sess.rest = Date.now(); if (!sess.runStart) sess.runStart = Date.now(); tickSession(); }
   else if (t.dataset.act === 'rest-skip') { sess.rest = null; tickSession(); }
   else if (t.dataset.effort) { sess.effort = +t.dataset.effort; renderSesion(); }
+  else if (t.dataset.rpe) { const r = sess.rpe = sess.rpe || {}, v = +t.dataset.rpe; r[t.dataset.ex] = r[t.dataset.ex] === v ? undefined : v; renderSesion(); }
+  else if (t.dataset.usar) { const n = t.dataset.usar, ei = sess.list.findIndex((x) => x[0] === n), arr = sess.sets[n] = sess.sets[n] || []; for (let i = 0; i < sess.list[ei][1]; i++) { arr[i] = arr[i] || {}; arr[i].w = t.dataset.uw; } renderSesion(); }
   else if (t.dataset.f === 'ok') {
     const arr = sess.sets[t.dataset.ex] = sess.sets[t.dataset.ex] || []; const s = arr[+t.dataset.si] = arr[+t.dataset.si] || {}; s.ok = !s.ok;
     if (s.ok) {
@@ -904,7 +963,10 @@ document.addEventListener('click', (e) => {
       const wi = $('w' + t.dataset.ei + '-' + t.dataset.si), ri = $('r' + t.dataset.ei + '-' + t.dataset.si);
       if (wi) { if (!s.w && wi.value) s.w = wi.value; wi.classList.remove('prev'); }
       if (ri) { if (!s.r) s.r = ri.value || (/^\d+$/.test(ri.placeholder) ? ri.placeholder : ''); if (!ri.value && s.r) ri.value = s.r; ri.classList.remove('prev'); }
-      sess.rest = Date.now(); if (!sess.runStart) sess.runStart = Date.now();
+      // Descanso del ejercicio (en pareja: ninguno, se pasa directo al siguiente).
+      const ex = sess.list[+t.dataset.ei], rl = ex && ex[3] != null ? ex[3] : REST;
+      if (rl > 0) { sess.restLen = rl; sess.rest = Date.now(); } else sess.rest = null;
+      if (!sess.runStart) sess.runStart = Date.now();
     }
     t.setAttribute('aria-pressed', s.ok); tickSession();
   }

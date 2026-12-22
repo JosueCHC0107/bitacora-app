@@ -20,6 +20,44 @@ window.FUERZA = {
  ligera: [['Zancadas con mancuernas', 3, '12'], ['Puente de glúteo con mancuerna', 3, '12–15'], ['Lagartijas', 3, '12'], ['Pájaros con mancuernas', 3, '15'], ['Paseo del granjero a una mano', 3, '30 m por lado']]
 };
 
+// Programa de Josué desde el 4 ene 2027: cuatro días por grupos musculares, solo mancuernas y banco inclinable.
+// Cada ejercicio: [nombre, series, repeticiones, descanso en segundos, { chico: salto pequeño de carga, par: 'x' se hace en pareja con el siguiente, prio: suma una serie en las semanas 5 a 7 }].
+// fuerte y ligera se quedan para leer el historial anterior.
+Object.assign(window.FUERZA, {
+  fA: [['Press de hombro con mancuernas', 3, '8–10', 90], ['Elevaciones laterales', 4, '12–15', 60, { chico: 1, prio: 1 }],
+    ['Curl de bíceps alterno', 3, '10–12', 0, { chico: 1, par: 'x' }], ['Extensión de tríceps sobre la cabeza', 3, '10–12', 60, { chico: 1 }],
+    ['Pájaros con mancuernas', 2, '15', 45, { chico: 1 }]],
+  fB: [['Press inclinado con mancuernas', 4, '8–10', 90, { prio: 1 }], ['Remo a una mano con mancuerna', 4, '8–10 por lado', 60],
+    ['Aperturas inclinadas', 3, '12', 60, { chico: 1 }], ['Pájaros con mancuernas', 3, '15', 0, { chico: 1, par: 'x' }],
+    ['Elevaciones laterales', 3, '15', 60, { chico: 1 }]],
+  fC: [['Sentadilla goblet', 3, '10–12', 90], ['Peso muerto rumano con mancuernas', 3, '10', 90],
+    ['Elevaciones laterales', 4, '12–15', 60, { chico: 1 }], ['Curl martillo', 3, '10–12', 60, { chico: 1 }]],
+  fD: [['Press inclinado con mancuernas', 3, '10–12', 90], ['Remo con pecho apoyado', 4, '10–12', 75],
+    ['Pullover con mancuerna', 3, '12', 60], ['Elevación lateral inclinada a una mano', 3, '12–15 por lado', 45, { chico: 1, prio: 1 }],
+    ['Pájaros con mancuernas', 3, '15', 45, { chico: 1 }], ['Curl inclinado', 3, '10–12', 0, { chico: 1, par: 'x' }],
+    ['Extensión de tríceps acostado', 3, '10–12', 60, { chico: 1 }], ['Core: plancha y dead bug', 3, '30–40 s', 45]]
+});
+// Técnica por ejercicio: [carga inicial sugerida, señales cortas, el error más común].
+window.TECNICA = {
+  'Press de hombro con mancuernas': ['8–10 kg por mano', ['Sentado, respaldo casi vertical, espalda pegada.', 'Codos un poco por delante del cuerpo, no abiertos a los lados.', 'Sube hasta casi juntar las mancuernas arriba.'], 'Arquear la espalda baja para empujar.'],
+  'Elevaciones laterales': ['4–5 kg por mano', ['Codos un poco doblados y fijos todo el recorrido.', 'Sube con el codo, no con la mano, hasta la altura del hombro.', 'Baja lento, en dos o tres segundos.'], 'Subir los hombros a las orejas: trabaja el trapecio, no el hombro.'],
+  'Curl de bíceps alterno': ['7–9 kg por mano', ['Codos pegados a las costillas.', 'Gira la palma hacia arriba al subir.', 'Baja hasta estirar el brazo.'], 'Balancear el torso para subir el peso.'],
+  'Extensión de tríceps sobre la cabeza': ['10–12 kg, una mancuerna a dos manos', ['Sentado, codos apuntando al techo y cerca de la cabeza.', 'Solo se mueve el antebrazo.', 'Baja detrás de la cabeza hasta sentir el estiramiento.'], 'Abrir los codos hacia los lados.'],
+  'Pájaros con mancuernas': ['4–5 kg por mano', ['Pecho apoyado en el banco inclinado, o torso casi paralelo al piso.', 'Brazos abiertos en cruz, codos suaves.', 'Aprieta la parte de atrás del hombro arriba un segundo.'], 'Juntar los omóplatos y jalar con la espalda en lugar del hombro.'],
+  'Press inclinado con mancuernas': ['12–14 kg por mano', ['Banco a 30 grados: más alto ya es hombro.', 'Omóplatos juntos y hacia abajo, pecho alto.', 'Codos a 45 grados del cuerpo, no en cruz.'], 'Despegar la cadera del banco para empujar.'],
+  'Remo a una mano con mancuerna': ['14–18 kg', ['Mano y rodilla en el banco, espalda plana.', 'Jala el codo hacia la cadera.', 'Pausa un segundo arriba.'], 'Girar el torso para subir más el peso.'],
+  'Aperturas inclinadas': ['6–8 kg por mano', ['Banco a 30 grados.', 'Codos un poco doblados y fijos, como abrazando un árbol.', 'Baja solo hasta sentir el estiramiento del pecho.'], 'Bajar demasiado y forzar el frente del hombro.'],
+  'Sentadilla goblet': ['16–20 kg, una mancuerna', ['Mancuerna pegada al pecho.', 'Rodillas en la línea de los pies.', 'Baja con el pecho alto hasta donde la espalda siga recta.'], 'Que las rodillas se vayan hacia dentro.'],
+  'Peso muerto rumano con mancuernas': ['14–18 kg por mano', ['Rodillas suaves y fijas.', 'Lleva la cadera hacia atrás, mancuernas rozando las piernas.', 'Espalda plana; baja hasta media espinilla.'], 'Redondear la espalda para bajar más.'],
+  'Curl martillo': ['8–10 kg por mano', ['Palmas mirándose todo el recorrido.', 'Codos quietos a los lados.', 'Sube y baja sin impulso.'], 'Adelantar los codos al subir.'],
+  'Remo con pecho apoyado': ['12–14 kg por mano', ['Pecho apoyado en el banco a 30–45 grados, boca abajo.', 'Jala los codos hacia atrás y abajo.', 'Pausa un segundo arriba.'], 'Despegar el pecho del banco para dar impulso.'],
+  'Pullover con mancuerna': ['12–14 kg, una mancuerna', ['Espalda alta apoyada en el banco, cadera firme.', 'Brazos casi rectos; baja la mancuerna detrás de la cabeza.', 'Regresa hasta encima del pecho.'], 'Doblar los codos y convertirlo en un tríceps.'],
+  'Elevación lateral inclinada a una mano': ['4–5 kg', ['Sujétate de un mueble firme e inclínate hacia el otro lado.', 'Sube con el codo hasta la altura del hombro.', 'Baja lento.'], 'Encoger el hombro hacia la oreja.'],
+  'Curl inclinado': ['6–8 kg por mano', ['Banco a 45 grados, brazos colgando detrás del cuerpo.', 'Codos quietos, apuntando al piso.', 'Baja hasta estirar el brazo completo.'], 'Adelantar los codos para ayudarse.'],
+  'Extensión de tríceps acostado': ['8–10 kg por mano', ['Acostado en el banco, brazos verticales.', 'Dobla solo el codo y baja junto a la cabeza.', 'Extiende sin bloquear de golpe.'], 'Mover los hombros: los brazos deben quedar quietos.'],
+  'Core: plancha y dead bug': ['Peso corporal', ['Plancha: cuerpo recto de la cabeza a los talones.', 'Dead bug: espalda baja pegada al piso.', 'Respira sin aguantar el aire.'], 'Dejar caer la cadera o arquear la espalda.']
+};
+
 // Rutinas de Yari (gimnasio, enfoque glúteo). Los nombres coinciden con MEDIA.fuerza para mostrar el video.
 Object.assign(window.FUERZA, {
   gluteoA: [['Hip thrust con barra', 4, '8–12'], ['Sentadilla goblet', 3, '10'], ['Peso muerto rumano con mancuernas', 3, '10'], ['Abducción de cadera en máquina', 3, '15–20'], ['Patada de glúteo en polea', 3, '12 por lado'], ['Plancha', 3, '30 s']],
