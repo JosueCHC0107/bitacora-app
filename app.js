@@ -270,7 +270,8 @@ function sugerencia(x, sets, rpe, w) {
 }
 // Video de apoyo (Higgsfield): solo si existe el archivo en media.js; si no, no se muestra nada.
 const MEDIA_FUERZA = (window.MEDIA && window.MEDIA.fuerza) || {}, MEDIA_BOXEO = (window.MEDIA && window.MEDIA.boxeo) || {};
-const clipHTML = (src, label, thumb) => (src ? `<video class="clip${thumb ? ' mini' : ''}"${thumb ? ' role="button" tabindex="0" title="Toca para agrandar"' : ''} src="${esc(src)}" width="340" height="340" muted loop playsinline autoplay preload="metadata" onerror="this.hidden=true" aria-label="${esc(label)}"></video>` : '');
+// Un .svg es un diagrama (cuando la IA no logró la técnica correcta): se muestra como imagen y se agranda igual.
+const clipHTML = (src, label, thumb) => (src && /\.svg$/.test(src) ? `<img class="clip${thumb ? ' mini' : ''}"${thumb ? ' role="button" tabindex="0" title="Toca para agrandar"' : ''} src="${esc(src)}" width="340" height="340" alt="${esc(label)}: diagrama" onerror="this.hidden=true">` : src ? `<video class="clip${thumb ? ' mini' : ''}"${thumb ? ' role="button" tabindex="0" title="Toca para agrandar"' : ''} src="${esc(src)}" width="340" height="340" muted loop playsinline autoplay preload="metadata" onerror="this.hidden=true" aria-label="${esc(label)}"></video>` : '');
 const elapsed = () => (sess.acc + (sess.runStart ? Date.now() - sess.runStart : 0)) / 1000;
 // La sesión en curso se guarda en el teléfono a cada toque: si iOS cierra la app, se recupera al volver.
 const SESS_KEY = 'bitacora-sesion' + PK;
@@ -865,8 +866,8 @@ function openCierre(dk) {
 }
 // Videos de fuerza: miniatura junto al nombre; un toque la agranda y otro la regresa.
 const toggleClip = (v) => { v.classList.toggle('big'); v.setAttribute('aria-expanded', v.classList.contains('big')); };
-document.addEventListener('click', (e) => { const v = e.target.closest('video.clip.mini'); if (v && v.tagName === 'VIDEO') toggleClip(v); });
-document.addEventListener('keydown', (e) => { const v = e.target.closest && e.target.closest('video.clip.mini'); if (v && v.tagName === 'VIDEO' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleClip(v); } });
+document.addEventListener('click', (e) => { const v = e.target.closest('.clip.mini'); if (v) toggleClip(v); });
+document.addEventListener('keydown', (e) => { const v = e.target.closest && e.target.closest('.clip.mini'); if (v && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleClip(v); } });
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-ssleep],[data-sclose],[data-scambio],[data-scierre],[data-sheetbg],[data-sheetclose]');
   if (!t || !sheet) return;

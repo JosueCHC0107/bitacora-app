@@ -34,7 +34,8 @@ window.MEDIA = {
     'Peso muerto rumano con mancuernas': 'media/fuerza/peso-muerto-rumano.mp4',
     'Remo a una mano con mancuerna': 'media/fuerza/remo-una-mano.mp4',
     'Press de pecho en el piso con mancuernas': 'media/fuerza/press-pecho-piso.mp4',
-    'Press de hombro con mancuernas': 'media/fuerza/press-de-hombro.mp4',
+    // Desde el 22 dic 2026, sentado con respaldo (el de pie, press-de-hombro.mp4, queda sin usar).
+    'Press de hombro con mancuernas': 'media/fuerza/press-hombro-sentado.mp4',
     'Core: plancha y dead bug': 'media/fuerza/dead-bug.mp4',
     'Zancadas con mancuernas': 'media/fuerza/zancadas.mp4',
     'Puente de glúteo con mancuerna': 'media/fuerza/puente-gluteo.mp4',
@@ -54,7 +55,19 @@ window.MEDIA = {
     'Sentadilla búlgara con mancuernas': 'media/fuerza/bulgara.mp4',
     'Curl femoral en máquina': 'media/fuerza/curl-femoral.mp4',
     'Subida al cajón con mancuernas': 'media/fuerza/subida-cajon.mp4',
-    'Hiperextensión para glúteo': 'media/fuerza/hiperextension.mp4'
+    'Hiperextensión para glúteo': 'media/fuerza/hiperextension.mp4',
+    // Programa de Josué por grupos musculares (22 dic 2026, Seedance 2.6, revisados cuadro por cuadro).
+    'Press inclinado con mancuernas': 'media/fuerza/press-inclinado.mp4',
+    'Aperturas inclinadas': 'media/fuerza/aperturas-inclinadas.mp4',
+    'Curl de bíceps alterno': 'media/fuerza/curl-alterno.mp4',
+    'Curl martillo': 'media/fuerza/curl-martillo.mp4',
+    'Extensión de tríceps sobre la cabeza': 'media/fuerza/triceps-cabeza.mp4',
+    'Extensión de tríceps acostado': 'media/fuerza/triceps-acostado.mp4',
+    'Remo con pecho apoyado': 'media/fuerza/remo-pecho-apoyado.mp4',
+    'Pullover con mancuerna': 'media/fuerza/pullover.mp4',
+    'Elevación lateral inclinada a una mano': 'media/fuerza/lateral-inclinada.mp4',
+    // Dos intentos de video adelantaban el codo: diagrama dibujado en su lugar.
+    'Curl inclinado': 'media/fuerza/curl-inclinado.svg'
   },
   // Week 6 (key 5, uppercut) left out on purpose: both generations dropped the hand before punching.
   boxeo: {

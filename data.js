@@ -54,7 +54,7 @@ window.TECNICA = {
   'Pullover con mancuerna': ['12–14 kg, una mancuerna', ['Espalda alta apoyada en el banco, cadera firme.', 'Brazos casi rectos; baja la mancuerna detrás de la cabeza.', 'Regresa hasta encima del pecho.'], 'Doblar los codos y convertirlo en un tríceps.'],
   'Elevación lateral inclinada a una mano': ['4–5 kg', ['Sujétate de un mueble firme e inclínate hacia el otro lado.', 'Sube con el codo hasta la altura del hombro.', 'Baja lento.'], 'Encoger el hombro hacia la oreja.'],
   'Curl inclinado': ['6–8 kg por mano', ['Banco a 45 grados, brazos colgando detrás del cuerpo.', 'Codos quietos, apuntando al piso.', 'Baja hasta estirar el brazo completo.'], 'Adelantar los codos para ayudarse.'],
-  'Extensión de tríceps acostado': ['8–10 kg por mano', ['Acostado en el banco, brazos verticales.', 'Dobla solo el codo y baja junto a la cabeza.', 'Extiende sin bloquear de golpe.'], 'Mover los hombros: los brazos deben quedar quietos.'],
+  'Extensión de tríceps acostado': ['8–10 kg por mano', ['Acostado en el banco, brazos verticales o un poco inclinados hacia la cabeza.', 'Dobla solo el codo y baja hacia la frente o junto a la cabeza.', 'Extiende sin bloquear de golpe.'], 'Mover los hombros: los brazos deben quedar quietos.'],
   'Core: plancha y dead bug': ['Peso corporal', ['Plancha: cuerpo recto de la cabeza a los talones.', 'Dead bug: espalda baja pegada al piso.', 'Respira sin aguantar el aire.'], 'Dejar caer la cadera o arquear la espalda.']
 };
 
