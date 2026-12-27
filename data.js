@@ -37,8 +37,33 @@ Object.assign(window.FUERZA, {
     ['Pájaros con mancuernas', 3, '15', 45, { chico: 1 }], ['Curl inclinado', 3, '10–12', 0, { chico: 1, par: 'x' }],
     ['Extensión de tríceps acostado', 3, '10–12', 60, { chico: 1 }], ['Core: plancha y dead bug', 3, '30–40 s', 45]]
 });
+// Rutina 2027 (desde el 28 dic 2026): lunes, miércoles y viernes, 60 minutos con el calentamiento de boxeo incluido.
+// exp: explosivo (pocas repeticiones, rápidas, lejos del fallo; no entra a la doble progresión normal).
+Object.assign(window.FUERZA, {
+  gA: [['Push press con mancuernas', 4, '5', 75, { exp: 1 }], ['Elevaciones laterales', 4, '12–15', 60, { chico: 1, prio: 1 }],
+    ['Press inclinado con mancuernas', 4, '8–10', 90], ['Curl de bíceps alterno', 3, '10–12', 0, { chico: 1, par: 'x' }],
+    ['Extensión de tríceps sobre la cabeza', 3, '10–12', 60, { chico: 1 }]],
+  gB: [['Swing con mancuerna', 4, '10', 60, { exp: 1 }], ['Remo a una mano con mancuerna', 4, '8–10 por lado', 60],
+    ['Sentadilla goblet', 3, '10–12', 90], ['Pájaros con mancuernas', 3, '15', 0, { chico: 1, par: 'x' }],
+    ['Elevaciones laterales', 3, '15', 60, { chico: 1, prio: 1 }], ['Curl martillo', 3, '10–12', 45, { chico: 1 }]],
+  gC: [['Lagartija explosiva', 3, '6', 75, { exp: 1 }], ['Press de hombro con mancuernas', 3, '8–10', 90],
+    ['Remo con pecho apoyado', 3, '10–12', 75], ['Elevación lateral inclinada a una mano', 3, '12–15 por lado', 45, { chico: 1, prio: 1 }],
+    ['Peso muerto rumano con mancuernas', 3, '10', 75], ['Curl inclinado', 2, '10–12', 0, { chico: 1, par: 'x' }],
+    ['Extensión de tríceps acostado', 2, '10–12', 60, { chico: 1 }]]
+});
+// Boxeo solo como calentamiento técnico en sombra: [tema, qué hacer, señales, video de MEDIA.boxeo]. Sin combate ni defensa contra golpes.
+window.BOXEO_BASE = [
+ ['Guardia y pies', 'Pies al ancho de hombros, pie izquierdo adelante, rodillas sueltas y manos a la altura de las mejillas. Cambia el peso de un pie al otro sin perder la postura.', ['Codos cerrados, mentón abajo.', 'Talón trasero levantado.', 'Hombros relajados.'], 0],
+ ['Desplazamientos', 'Avanza, retrocede y ve a los lados. Primero se mueve el pie del lado hacia donde vas.', ['Pasos cortos.', 'Nunca cruces ni juntes los pies.', 'La guardia no se mueve.'], 1],
+ ['El jab', 'Recto con la mano adelantada. Sale y regresa por la misma línea.', ['La otra mano se queda en la cara.', 'Gira el puño al final.', 'No bloquees el codo de golpe.'], 2],
+ ['El directo', 'Recto con la mano de atrás: giran la cadera y el pie trasero.', ['La fuerza sale del piso, no del brazo.', 'El mentón queda detrás del hombro.', 'Regresa a guardia.'], 3],
+ ['Combinaciones básicas', 'Jab y directo; doble jab y directo; jab, directo y un paso atrás.', ['Suelto y a media velocidad.', 'Suelta el aire en cada golpe.', 'Vuelve a guardia después de cada una.'], 3]
+];
 // Técnica por ejercicio: [carga inicial sugerida, señales cortas, el error más común].
 window.TECNICA = {
+  'Push press con mancuernas': ['8–10 kg por mano', ['Mancuernas en los hombros; flexiona poco las rodillas.', 'Estira las piernas rápido y deja que el impulso suba el peso.', 'Baja con control y acomódate antes de repetir.'], 'Arquear la espalda baja al empujar.'],
+  'Swing con mancuerna': ['10–14 kg, una mancuerna a dos manos', ['Seguro bien cerrado y espacio libre al frente.', 'Cadera hacia atrás, espalda plana; no es una sentadilla.', 'Estira la cadera rápido: los brazos solo acompañan hasta el pecho.'], 'Redondear la espalda y levantar con los brazos.'],
+  'Lagartija explosiva': ['Peso corporal', ['Baja con control, cuerpo recto.', 'Empuja rápido; las manos se despegan apenas del piso.', 'Cae con los codos suaves. Si cuesta, empuja rápido sin despegar.'], 'Dejar caer la cadera.'],
   'Press de hombro con mancuernas': ['8–10 kg por mano', ['Sentado, respaldo casi vertical, espalda pegada.', 'Codos un poco por delante del cuerpo, no abiertos a los lados.', 'Sube hasta casi juntar las mancuernas arriba.'], 'Arquear la espalda baja para empujar.'],
   'Elevaciones laterales': ['4–5 kg por mano', ['Codos un poco doblados y fijos todo el recorrido.', 'Sube con el codo, no con la mano, hasta la altura del hombro.', 'Baja lento, en dos o tres segundos.'], 'Subir los hombros a las orejas: trabaja el trapecio, no el hombro.'],
   'Curl de bíceps alterno': ['7–9 kg por mano', ['Codos pegados a las costillas.', 'Gira la palma hacia arriba al subir.', 'Baja hasta estirar el brazo.'], 'Balancear el torso para subir el peso.'],
@@ -65,6 +90,37 @@ Object.assign(window.FUERZA, {
   gluteoB: [['Prensa de piernas, pies altos', 4, '10–12'], ['Sentadilla búlgara con mancuernas', 3, '8–10 por lado'], ['Curl femoral en máquina', 3, '12'], ['Subida al cajón con mancuernas', 3, '10 por lado'], ['Hiperextensión para glúteo', 3, '12–15 · sube solo hasta quedar en línea con las piernas'], ['Plancha lateral', 2, '20–30 s por lado']],
   completo: [['Hip thrust con barra', 3, '10'], ['Sentadilla goblet', 3, '10'], ['Remo a una mano con mancuerna', 3, '10 por lado'], ['Lagartijas', 3, '8–12 (manos en un banco si cuesta)'], ['Zancadas con mancuernas', 2, '10 por lado'], ['Plancha', 3, '30 s']]
 });
+// Plan de carrera 2027, por semana: [tema, martes, jueves, sábado, domingo]. La semana 1 empieza el 4 de enero.
+// Sábado null = le toca Black Frame. Domingo solo existe en las semanas 1 a 8. La fase sale de plan.js (carrera).
+window.CARRERA = {
+  0: ['Dejar todo listo', ['Entra a Coursera y confirma que siguen tus seis cursos', 'Anota qué cursos faltan y sus horas'], ['Abre el curso de Python y mira su temario', 'Prueba que el cuaderno de ejercicios abra'], ['Crea una carpeta para tu portafolio', 'Haz el primer video o lectura de Python'], ['Revisa si los cuatro bloques te acomodan']],
+  1: ['Python: primeros pasos', ['Avanza el módulo 1', 'Escribe un ejemplo propio con variables'], ['Sigue el módulo 1', 'Practica tipos de datos'], ['Termina el módulo 1 y su evaluación', 'Guarda tu cuaderno de práctica'], ['Repite sin ver lo que más costó', 'Anota una duda para el martes']],
+  2: ['Python: funciones y condiciones', ['Avanza el módulo 2', 'Escribe una función que calcule un margen'], ['Practica condiciones con montos'], ['Termina el módulo 2 y su evaluación'], ['Rehaz un cálculo contable tuyo con una función']],
+  3: ['Python: ciclos y texto', ['Avanza el módulo 3', 'Recorre una lista de gastos con un ciclo'], ['Practica limpieza de texto'], ['Termina el módulo 3 y su evaluación'], ['Clasifica diez movimientos con lo aprendido']],
+  4: ['Python: listas y diccionarios', ['Avanza el módulo 4', 'Guarda cuentas y saldos en un diccionario'], ['Primer contacto con tablas de datos'], ['Carga un archivo y calcula totales por grupo'], ['Compara tus totales contra Excel']],
+  5: ['Python: cierre del curso', ['Avanza lo pendiente del curso'], ['Repasa los temas flojos'], ['Termina el proyecto y la evaluación final', 'Descarga la constancia del curso'], ['Elige el caso del capstone', 'Escribe la pregunta que vas a responder']],
+  6: ['Capstone: datos y limpieza', ['Define la pregunta y consigue los datos'], ['Limpia los datos y anota cada cambio'], ['Haz el análisis principal', 'Verifica tres cifras a mano'], ['Escribe tres hallazgos con su evidencia']],
+  7: ['Capstone: gráficas y entrega', ['Haz dos o tres gráficas claras'], ['Redacta conclusiones y recomendaciones'], ['Arma el caso completo y entrégalo', 'Súbelo a tu portafolio'], ['Revisa el caso como si fueras quien contrata']],
+  8: ['Empleo con IA y cierre', ['Avanza el curso de empleo con IA'], ['Actualiza tu currículum con el capstone'], ['Termina el curso y descarga el certificado', 'Actualiza LinkedIn'], ['Cierra pendientes de Google', 'Prepara tus archivos de Excel A2']],
+  9: ['Tablas dinámicas y búsquedas', ['Repasa BUSCARX, INDICE y COINCIDIR con datos tuyos'], ['Arma dos tablas dinámicas'], ['Artefacto: reporte de ventas o gastos con tablas dinámicas']],
+  10: ['Suma condicional y dashboard', ['Practica SUMAR.SI.CONJUNTO y CONTAR.SI.CONJUNTO'], ['Diseña un tablero de una página'], null],
+  11: ['Power Query', ['Une varios archivos con Power Query'], ['Automatiza la limpieza de un reporte'], ['Artefacto: tablero que se actualiza con un clic']],
+  12: ['Presupuesto en Excel', ['Arma un presupuesto mensual por categoría'], ['Agrega real contra presupuesto'], null],
+  13: ['Tres estados: base', ['Elige una empresa y captura su estado de resultados'], ['Captura balance y flujo'], ['Artefacto: histórico de los tres estados, cuadrado']],
+  14: ['Tres estados: enlaces', ['Conecta resultados con balance'], ['Conecta el flujo y revisa que cuadre'], null],
+  15: ['Presupuesto anual', ['Define supuestos de ingresos y costos'], ['Arma el presupuesto por mes'], ['Artefacto: modelo de tres estados con presupuesto']],
+  16: ['Pronóstico', ['Actualiza el pronóstico con datos reales'], ['Haz tres escenarios'], null],
+  17: ['Análisis de varianzas', ['Separa variación por precio y por volumen'], ['Escribe la explicación en cinco líneas'], ['Artefacto: reporte de varianzas para dirección']],
+  18: ['Power BI: datos y modelo', ['Importa el modelo de abril'], ['Relaciona las tablas y crea un calendario'], null],
+  19: ['Power BI: medidas', ['Crea medidas de ingresos, margen y variación'], ['Verifica cada medida contra Excel'], ['Artefacto: primera página del tablero financiero']],
+  20: ['Power BI: diseño', ['Elige qué gráfica responde cada pregunta'], ['Agrega filtros y detalle'], null],
+  21: ['Power BI: entrega', ['Pide a alguien que lo use sin ayuda'], ['Corrige lo que no se entendió'], ['Artefacto: tablero financiero terminado']],
+  22: ['IA aplicada: elegir el caso', ['Elige una tarea repetitiva y mide cuánto tarda hoy'], ['Escribe qué puede salir mal y cómo revisarlo'], null],
+  23: ['IA aplicada: controles', ['Arma el flujo con IA y una revisión humana'], ['Pruébalo con diez casos conocidos'], ['Artefacto: flujo con lista de controles']],
+  24: ['Piloto: medir', ['Corre el piloto y anota tiempo y errores'], ['Corrige las fallas más repetidas'], null],
+  25: ['Piloto: resultados', ['Compara antes y después'], ['Escribe el caso en una página'], ['Artefacto: caso del piloto con cifras']],
+  mantenimiento: ['Mantener sin presión', ['Si queda energía: repasa o mejora un trabajo tuyo', 'Si no, deja el espacio a la licenciatura'], ['Avanza un paso del artefacto del mes'], ['Termina el artefacto del mes', 'Súbelo a tu portafolio']]
+};
 window.DATOS = [
  ['Estadística descriptiva', 'Media, mediana, dispersión y por qué el promedio engaña.', 'Pide a Claude las ventas por segmento de Inditex y compara con tu Excel.'],
  ['Distribuciones y valores atípicos', 'Normal, sesgada y colas largas; qué hacer con un dato raro.', 'Busca los atípicos en los márgenes por país.'],

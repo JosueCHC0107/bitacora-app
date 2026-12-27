@@ -66,6 +66,10 @@ window.MEDIA = {
     'Remo con pecho apoyado': 'media/fuerza/remo-pecho-apoyado.mp4',
     'Pullover con mancuerna': 'media/fuerza/pullover.mp4',
     'Elevación lateral inclinada a una mano': 'media/fuerza/lateral-inclinada.mp4',
+    // Explosivos de la rutina 2027: diagramas dibujados con tools/diagramas.js.
+    'Push press con mancuernas': 'media/fuerza/push-press.svg',
+    'Swing con mancuerna': 'media/fuerza/swing.svg',
+    'Lagartija explosiva': 'media/fuerza/lagartija-explosiva.svg',
     // Dos intentos de video adelantaban el codo: diagrama dibujado en su lugar.
     'Curl inclinado': 'media/fuerza/curl-inclinado.svg'
   },

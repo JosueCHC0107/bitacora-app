@@ -7,8 +7,8 @@ const PK = PERFIL === 'josue' ? '' : '-' + PERFIL;
 // Este código es público (GitHub Pages): aquí no van edad, estatura, peso ni metas en cifras; eso vive en privado/.
 const PX = {
   josue: { peso: 'kg', pesoDias: [1, 4], pesoHora: 5, desayuno: 'Desayuno de las 5:15 · muffins de huevo del domingo',
-    objetivos: 'boxeo desde cero (técnica), fuerza con mancuernas 4 días por semana por grupos musculares (prioridad: hombro lateral, pecho alto, espalda alta y brazos), inglés intermedio-avanzado, análisis de datos y finanzas con IA, y perder grasa con comida saciante y alta en proteína',
-    vida: 'Trabajo físicamente pesado de 7 a 5, se levanta a las 5:15 y duerme a las 10. Entre semana: podcast de noticias en inglés de ida, podcast TOEFL de regreso, baño y descanso, cocina a las 6:35, bloque principal a las 7:20, cena a las 8:35 e inglés en cama a las 9:15.' },
+    objetivos: 'recomposición corporal (perder grasa de cintura; hombros primero, luego pecho alto, espalda y brazos) con mancuernas lunes, miércoles y viernes, con boxeo solo como calentamiento técnico; reinventar su carrera hacia finanzas, datos e IA aplicada (certificado de Google, Excel, FP&A, Power BI, piloto de IA); el canal Black Frame; inglés intermedio-avanzado; y comida saciante y alta en proteína',
+    vida: 'Trabajo físicamente pesado de 7 a 5, se levanta a las 5:15 y duerme a las 10. Entre semana: podcast de noticias en inglés de ida, listening en inglés de regreso, descanso, cocina a las 6:35, bloque principal de una hora a las 7:20, baño, cena a las 8:35 y lectura opcional a las 9:15. Si la semana fue pesada, el viernes baja la intensidad.' },
   yari: { peso: 'kg', pesoDias: [0], pesoHora: 8, desayuno: 'Tu día: desayuno con proteína a las 8:00, comida con proteína a la 1:00 y la cena con Josué en tu porción',
     objetivos: 'bajar grasa sin perder músculo, a un ritmo lento (0.25–0.35 kg por semana), fuerza en gimnasio con enfoque en glúteo y pierna 4 días por semana, y comer unos 90 g de proteína al día repartidos en tres comidas',
     vida: 'Mujer. Trabajo ligeramente físico de 9 a 6; se levanta a las 8 y duerme a las 11. Gimnasio lunes, martes y jueves a las 6:20 pm y sábado a las 9:15; cena con Josué a las 8:35. Su disposición al cambio es baja: pocos cambios y fáciles.' }
@@ -28,13 +28,15 @@ const fmtMin = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60
 
 const KINDS = {
   sueno: ['Sueño', 'var(--ink)'], trabajo: ['Trabajo', 'url(#rayado)'], ingles: ['Inglés', 'var(--slate)'],
-  entreno: ['Entreno', 'var(--accent)'], datos: ['Datos', 'var(--olive)'], comida: ['Comida', 'var(--ochre)'], coach: ['Coach', 'var(--slate)'],
+  entreno: ['Entreno', 'var(--accent)'], datos: ['Carrera', 'var(--olive)'], marca: ['Black Frame', 'var(--ink)'], comida: ['Comida', 'var(--ochre)'], coach: ['Coach', 'var(--slate)'],
   cuidado: ['Cuidado personal', 'var(--soft)']
 };
-const { T, B, dayPlan, tracked, cierreHour, CAMBIOS } = window.BITACORA_PLAN;
+const { T, B, dayPlan, carrera, tracked, cierreHour, CAMBIOS } = window.BITACORA_PLAN;
 const faltan = (n) => (n === 1 ? 'Falta 1 día' : `Faltan ${n} días`);
 // Semana sin tope (negativa en el ensayo, mayor que 12 al terminar): para que el menú siga rotando.
 const rawWeek = (d) => Math.floor((progDay(d) - 1) / 7);
+// Entrenamiento 2027: ciclos de 12 semanas que se repiten (la semana 13 vuelve a base).
+const cicloWeek = (d) => (rawWeek(d) < 0 ? 1 : rawWeek(d) % 12 + 1);
 const menuWeek = (d) => ((rawWeek(d) % 2) + 2) % 2;
 
 // ───────── Datos guardados ─────────
@@ -123,6 +125,8 @@ function legendHTML(plan) {
 }
 const inBlock = (b, h) => (b.s < b.e ? h >= b.s && h < b.e : h >= b.s || h < b.e);
 const actHref = (b) => (b.act === 'mesa' ? '#mesa' : b.act === 'coach' ? '#avance' : b.act ? '#sesion-' + b.id : '');
+// En una frase va en minúscula, salvo los nombres propios.
+const enFrase = (b) => (b.kind === 'marca' ? b.title : b.title.charAt(0).toLowerCase() + b.title.slice(1));
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const minsTxt = (m) => (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) : '') : m + ' min');
 const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -151,14 +155,14 @@ function renderHoy() {
     const b = focus.b, mins = Math.round((b.s - h) * 60);
     when = focus.now ? 'Ahora' : 'Lo que sigue';
     readout = focus.now ? `quedan ${minsTxt(Math.max(1, Math.round(((b.e - h + 24) % 24) * 60)))}` : `en ${minsTxt(mins)}`;
-    const left = focus.now ? Math.max(1, Math.round(((b.e - h + 24) % 24) * 60)) : Math.max(1, mins), what = esc(b.title.charAt(0).toLowerCase() + b.title.slice(1));
+    const left = focus.now ? Math.max(1, Math.round(((b.e - h + 24) % 24) * 60)) : Math.max(1, mins), what = esc(enFrase(b));
     big = left < 60 ? String(left) : Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
     unit = (left < 60 ? 'min' : 'h') + (focus.now ? ' de ' : ' para ') + what.replace(/ \d+ min$/, '');
     const span = ((b.e - b.s) + 24) % 24 || 24; frac = focus.now ? (((h - b.s) + 24) % 24) / span : 0;
-    head = (focus.now ? 'Ahora toca ' : 'Hoy toca ') + esc(b.title.charAt(0).toLowerCase() + b.title.slice(1)) + (focus.now ? '.' : ` a las <em>${hm(b.s)}</em>${b.s >= 12 && h < 12 ? ' de la tarde' : ''}.`);
+    head = (focus.now ? 'Ahora toca ' : 'Hoy toca ') + esc(enFrase(b)) + (focus.now ? '.' : ` a las <em>${hm(b.s)}</em>${b.s >= 12 && h < 12 ? ' de la tarde' : ''}.`);
     sub = b.sub + '.';
     // Los bloques sin registro (baño, descanso, comida del sábado) solo se muestran: no se marcan.
-    btn = b.act ? `<a class="btn" href="${actHref(b)}">${b.act === 'mesa' ? 'Ver el menú' : b.act === 'coach' ? 'Registrar peso' : (resumable(b.id) ? 'Seguir sesión' : 'Empezar sesión')} →</a>` : b.track && focus.now ? `<button class="btn" type="button" data-toggle="${b.id}">Marcar como hecho ✓</button>` : '';
+    btn = b.act ? `<a class="btn" href="${actHref(b)}">${b.act === 'mesa' ? 'Ver el menú' : b.act === 'coach' ? (PERFIL === 'josue' ? 'Ver mi avance' : 'Registrar peso') : (resumable(b.id) ? 'Seguir sesión' : 'Empezar sesión')} →</a>` : b.track && focus.now ? `<button class="btn" type="button" data-toggle="${b.id}">Marcar como hecho ✓</button>` : '';
   } else { big = '✓'; unit = 'día terminado'; frac = 1; when = 'Listo por hoy'; readout = 'buenas noches'; const zz = plan.find((x) => x.kind === 'sueno'), dormir = zz && h < zz.s ? ` A dormir a las <em>${hm(zz.s).replace(':00', '')}.</em>` : '';
     // Solo se felicita si de verdad se cumplió todo; si quedó algo, se invita a marcarlo sin regañar.
     if (n >= tr.length) { head = 'Terminaste el día.' + dormir; sub = 'Mañana se escribe otra página.'; }
@@ -183,7 +187,7 @@ function rowHTML(b, day, isNow, past, noLinks, noMark) {
   const done = !!day.done[b.id];
   const cls = ['row', done ? 'done' : '', isNow ? 'now' : '', b.kind === 'cuidado' ? 'quiet' : ''].join(' ');
   const href = noLinks ? '' : actHref(b);
-  const left = `<span class="t serif">${hm(b.s)}</span><span class="n"><b class="serif">${esc(b.title)}</b><small>${esc(b.sub)}${past && b.track && !done ? ' · no se hizo' : ''}</small></span>`;
+  const left = `<span class="t serif">${hm(b.s)}</span><span class="n"><b class="serif">${esc(b.title)}</b><small>${esc(b.sub)}${past && b.track && !b.opt && !done ? ' · no se hizo' : ''}</small></span>`;
   const main = href ? `<a class="main" href="${href}">${left}<span class="chv" aria-hidden="true">›</span></a>` : `<span class="main">${left}</span>`;
   const mark = b.track && !noMark ? `<button type="button" class="mk" data-toggle="${b.id}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} ${esc(b.title)}"><span class="m">${done ? '✓' : ''}</span></button>` : '<span class="gap"></span>';
   return `<div class="${cls}">${mark}${main}</div>`;
@@ -201,6 +205,7 @@ function buildSession(b, d) {
       { name: 'Core', min: 5, body: `<ul class="cues"><li>Plancha 40 s</li><li>Dead bug 12 por lado</li><li>Plancha lateral 30 s por lado</li></ul>` },
       { name: 'Estirar', min: 5, body: `<p class="prose serif">Hombros, pecho, cadera y pantorrillas, 30 segundos cada uno, respirando lento.</p>` }] };
   }
+  if (/^g[A-C]$/.test(b.act)) return sesion2027(b, d, false);
   if (FUERZA[b.act]) {
     const prog = PROG(b.act), list = prog ? FUERZA[b.act].map((x) => [x[0], setsFor(x, w), repsFor(x, w), x[3], x[4] || {}]) : FUERZA[b.act];
     const last = lastSes(b.act, d), prev = (last && last.sets) || {}, prevRpe = (last && last.rpe) || {};
@@ -217,6 +222,11 @@ function buildSession(b, d) {
       { name: 'Ejercicios', min: b.act === 'fuerte' ? 55 : b.act === 'ligera' ? 32 : 47, strength: true, body: Object.keys(MEDIA_FUERZA).length ? '<p class="sub serif">Toca un video para verlo grande.</p>' : '' },
       { name: 'Estirar', min: 5, body: `<p class="prose serif">Cadera, isquios, pecho y espalda, 30 segundos cada uno.</p>` }] };
   }
+  if (b.act === 'datos' && CARRERA_MODO[b.mode] != null) {
+    const c = carrera(d), plan = window.CARRERA[c.semana < 1 ? 0 : c.mantenimiento ? 'mantenimiento' : c.semana], tasks = plan[1 + CARRERA_MODO[b.mode]] || [];
+    const min = Math.round((b.e - b.s) * 60);
+    return { type: 'datos', title: b.title, subtitle: plan[0], tasks, checks: {}, parts: [{ name: b.mode === 'sab' ? 'Trabajo profundo' : b.mode === 'dom' ? 'Repaso y avance' : 'Avance', min, data: true, body: `<p class="prose serif">Fase: ${esc(c.fase)}.</p><p class="sub serif">Regla: 15 minutos por tu cuenta antes de pedir ayuda, y toda cifra de la IA se verifica. Si no terminas, sigue donde te quedaste.</p>` }] };
+  }
   if (b.act === 'datos') {
     const [tema, concepto, practica] = DATOS[w - 1];
     const min = b.mode === 'proyecto' ? 90 : 60;
@@ -226,8 +236,22 @@ function buildSession(b, d) {
     return { type: 'datos', title: 'Análisis de datos', subtitle: `Semana ${w} · ${tema}`, tasks, checks: {}, parts: [{ name: b.mode === 'concepto' ? 'Concepto' : b.mode === 'practica' ? 'Práctica' : 'Proyecto', min, data: true, body: `<p class="prose serif">${esc(b.mode === 'concepto' ? concepto : b.mode === 'practica' ? practica : `Mini proyecto: integra «${tema.toLowerCase()}» en un análisis corto de una página, con cifras verificadas.`)}</p><p class="sub serif">Regla: 15 minutos por tu cuenta antes de pedir ayuda, y toda cifra de Claude se verifica.</p>` }] };
   }
   if (b.act === 'diario') return { type: 'diario', title: 'Diario en inglés', subtitle: 'Diez líneas sobre tu día', parts: [{ name: 'Escribir', min: 30, writing: true, body: `<p class="prose serif">Write ten lines about your day: what you did, how you felt and one thing you learned.</p>` }] };
-  if (b.act === 'lectura') return { type: 'lectura', title: 'Lectura en inglés', subtitle: 'Finanzas y datos', parts: [{ name: 'Leer', min: 30, reading: true, body: `<p class="prose serif">Lee treinta minutos en inglés: un informe anual, un artículo de finanzas o un capítulo. Anota las palabras nuevas.</p>` }] };
+  if (b.act === 'lectura') return { type: 'lectura', title: 'Lectura en inglés', subtitle: 'O lectura libre', parts: [{ name: 'Leer', min: 30, reading: true, body: `<p class="prose serif">Lee lo que quieras, en inglés o libre. Si aparece una palabra nueva que valga la pena, anótala.</p>` }] };
   return null;
+}
+const CARRERA_MODO = { mar: 0, jue: 1, sab: 2, dom: 3 };
+// Lunes, miércoles y viernes: 10 min de boxeo como calentamiento, fuerza y estirar; 60 en total. suave = viernes de semana pesada.
+function sesion2027(b, d, suave) {
+  const w = cicloWeek(d), n = Math.max(1, rawWeek(d) + 1), last = lastSes(b.act, d);
+  const base = FUERZA[b.act].map((x) => [x[0], setsFor(x, w), repsFor(x, w), x[3], x[4] || {}]);
+  const list = suave ? base.filter((x) => !x[4].exp).map((x) => [x[0], Math.min(2, x[1]), ...x.slice(2)]) : base;
+  const [tema, desc, cues, clip] = window.BOXEO_BASE[(n - 1) % window.BOXEO_BASE.length];
+  // Lunes y miércoles con esfuerzo 8 o más: la app propone el viernes suave, pero no lo aplica sola.
+  const duro = b.act === 'gC' && [2, 4].some((i) => { const s = ((S.days[key(addDays(d, -i))] || {}).ses || {}).main; return s && s.effort >= 8; });
+  return { type: b.act, title: b.title, subtitle: `Semana ${n} · ${suave ? 'viernes suave' : FASE[fase(w)]}`, entreno: true, puedeSuave: b.act === 'gC', suave, duro, sets: {}, rpe: {}, prev: (last && last.sets) || {}, prevRpe: (last && last.rpe) || {}, list, w, parts: [
+    { name: 'Boxeo', min: 10, clip: MEDIA_BOXEO[clip], body: `<p class="label" style="margin-top:0">${esc(tema)}</p><p class="prose serif">${esc(desc)}</p><ul class="cues">${cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul><p class="sub serif">Es solo calentamiento, en sombra: 3 minutos de movilidad de hombros, cadera y tobillos, y 7 de técnica suave. Debes terminar con calor, no cansado.</p>` },
+    { name: 'Fuerza', min: 46, strength: true, body: `<p class="sub serif">${suave ? 'Hoy sin explosivos y con dos series por ejercicio. Deja 3 o 4 repeticiones de sobra.' : 'Haz una serie ligera antes del primero. El explosivo va primero y descansado: rápido y limpio, nunca al fallo. Si pierdes velocidad, para ahí.'}</p>` },
+    { name: 'Estirar', min: 4, body: `<p class="prose serif">Pecho en el marco de una puerta, hombros cruzando el brazo y cadera, 30 segundos cada uno.</p>` }] };
 }
 function lastSes(type, d) {
   const keys = Object.keys(S.days).filter((k) => fromKey(k) < midnight(d)).sort().reverse();
@@ -243,11 +267,11 @@ function boxParts(w, tecMin, rounds) {
 // ───────── Programa de fuerza de Josué (desde el 4 ene 2027) ─────────
 // Ciclos de 4 semanas: base (1–3), volumen (5–7), fuerza (9–11); las semanas 4, 8 y 12 son suaves.
 // Doble progresión: mismo peso hasta completar todas las series en el tope del rango; la app solo sugiere y él decide.
-const PROG = (t) => /^f[A-D]$/.test(t);
+const PROG = (t) => /^(f[A-D]|g[A-C])$/.test(t);
 const fase = (w) => (w % 4 === 0 ? 'suave' : w >= 9 ? 'fuerza' : w >= 5 ? 'volumen' : 'base');
 const FASE = { base: 'base: técnica primero', volumen: 'volumen: una serie más en lo prioritario', fuerza: 'fuerza: rangos más bajos y más peso', suave: 'semana suave: una serie menos' };
 const setsFor = (x, w) => { const f = fase(w), o = x[4] || {}; return f === 'suave' ? Math.max(2, x[1] - 1) : f === 'volumen' && o.prio ? x[1] + 1 : x[1]; };
-const repsFor = (x, w) => (fase(w) === 'fuerza' && !(x[4] || {}).chico && rango(x[2]) && rango(x[2])[0] >= 10 ? String(x[2]).replace(/^(\d+)(–(\d+))?/, (m, a, b, c) => (a - 2) + (c ? '–' + (c - 2) : '')) : x[2]);
+const repsFor = (x, w) => (fase(w) === 'fuerza' && !(x[4] || {}).chico && !(x[4] || {}).exp && rango(x[2]) && rango(x[2])[0] >= 10 ? String(x[2]).replace(/^(\d+)(–(\d+))?/, (m, a, b, c) => (a - 2) + (c ? '–' + (c - 2) : '')) : x[2]);
 const rango = (reps) => { const t = String(reps); if (/\d\s*(s|m)\b/.test(t)) return null; const m = t.match(/^(\d+)(?:–(\d+))?/); return m ? [+m[1], +(m[2] || m[1])] : null; };
 const numW = (v) => { const n = parseFloat(String(v || '').replace(',', '.')); return n > 0 ? n : 0; };
 const fmtW = (n) => String(Math.round(n * 10) / 10);
@@ -255,8 +279,10 @@ const fmtW = (n) => String(Math.round(n * 10) / 10);
 function sugerencia(x, sets, rpe, w) {
   const [name, , reps, , o = {}] = x, r = rango(reps), u = PX.peso, done = (sets || []).filter((s) => s && (s.ok || s.r));
   const W = Math.max(0, ...done.map((s) => numW(s.w)));
-  if (!W) { const t = TECNICA[name]; return t && t[0] !== 'Peso corporal' ? { txt: 'Carga inicial sugerida: ' + t[0] + '. Ajusta hasta que las últimas dos repeticiones cuesten.' } : null; }
+  if (!W) { const t = TECNICA[name]; return t && t[0] !== 'Peso corporal' ? { txt: 'Carga inicial sugerida: ' + t[0] + (o.exp ? '. Todas deben salir rápidas; si se frenan, baja el peso.' : '. Ajusta hasta que las últimas dos repeticiones cuesten.') } : null; }
   if (!r) return null;
+  // Explosivos: sube solo si sobró; la meta es la velocidad.
+  if (o.exp) return rpe === 1 && fase(w) !== 'suave' ? { txt: `Sube a ${fmtW(W + 1)} ${u} si todas salieron rápidas.`, w: W + 1 } : { txt: `Repite ${fmtW(W)} ${u} y busca más velocidad.`, w: W };
   if (fase(w) === 'suave') return { txt: `Semana suave: ${fmtW(W)} ${u}, una serie menos y deja 3 repeticiones de sobra.`, w: W };
   const reps_ = done.map((s) => +s.r || 0), bajo = reps_.filter((n) => n < r[0]).length;
   const meta = o.chico && W < 13 ? r[1] + 2 : r[1];
@@ -360,6 +386,11 @@ async function wake(on) {
     else if (!on && wakeLock) { const w = wakeLock; wakeLock = null; await w.release(); }
   } catch (e) { wakeLock = null; }
 }
+// Viernes: botón para bajar la intensidad cuando la semana pesó. Se puede cambiar mientras no haya series marcadas.
+function suaveHTML(p) {
+  if (!sess.puedeSuave || sess.idx > 1 || setsCount(true)[0]) return '';
+  return `<div class="card" style="margin-bottom:var(--s3)"><p class="serif">${sess.suave ? 'Viernes suave activado.' : sess.duro ? 'Esta semana fue dura. ¿Bajamos la intensidad?' : '¿Llegas muy cargado?'}</p><div class="actions"><button class="btn ghost" type="button" data-act="suave">${sess.suave ? 'Volver a la sesión normal' : 'Hacer la versión suave'}</button></div></div>`;
+}
 function renderSesion() {
   const p = sess.parts[sess.idx], ring = sessionRing();
   const partsHTML = sess.parts.map((x, i) => `<span class="${i < sess.idx ? 'd' : i === sess.idx ? 'c' : ''}">${esc(x.name)}</span>`).join('<span>·</span>');
@@ -371,7 +402,7 @@ function renderSesion() {
     const tecHTML = tec ? `<ul class="cues tec">${tec[1].map((c) => `<li>${esc(c)}</li>`).join('')}</ul><p class="err"><span aria-hidden="true">✕</span> Error común: ${esc(tec[2])}</p>` : '';
     const sugHTML = sug ? `<p class="sug">${esc(sug.txt)}${sug.w ? ` <button type="button" class="usar" data-usar="${esc(name)}" data-uw="${fmtW(sug.w)}">Usar ${fmtW(sug.w)} ${PX.peso}</button>` : ''}</p>` : '';
     const rpeHTML = prog ? `<div class="rpe" role="group" aria-label="Esfuerzo en ${esc(name)}">${['Sobró', 'Justo', 'Al límite'].map((t, i) => `<button type="button" data-rpe="${i + 1}" data-ex="${esc(name)}" aria-pressed="${rpe === i + 1}">${t}</button>`).join('')}</div>` : '';
-    return `<div class="ex">${clipHTML(MEDIA_FUERZA[name], name, true)}<b class="serif">${esc(name)}</b><small>${sets} × ${esc(reps)}${prog && rest ? ` · descanso ${rest} s` : ''}${prev.length ? ' · la vez pasada: ' + prev.filter(Boolean).map((s) => `${esc(s.w || '—')}×${esc(s.r || '—')}`).join(', ') : ''}</small>${o.par ? '<small class="par">En pareja con el siguiente: sin descanso entre los dos.</small>' : ''}${tecHTML}${sugHTML}
+    return `<div class="ex">${clipHTML(MEDIA_FUERZA[name], name, true)}<b class="serif">${esc(name)}</b>${o.exp ? '<small class="par">Explosivo</small>' : ''}<small>${sets} × ${esc(reps)}${prog && rest ? ` · descanso ${rest} s` : ''}${prev.length ? ' · la vez pasada: ' + prev.filter(Boolean).map((s) => `${esc(s.w || '—')}×${esc(s.r || '—')}`).join(', ') : ''}</small>${o.par ? '<small class="par">En pareja con el siguiente: sin descanso entre los dos.</small>' : ''}${tecHTML}${sugHTML}
       ${Array.from({ length: sets }, (_, si) => {
         // Se prellenan con lo de la vez pasada (en gris): lo normal es solo tocar ✓.
         const s = cur[si] || {}, pv = prev[si] || {}, wP = !s.w && !!pv.w, rP = !s.r && !!pv.r;
@@ -385,7 +416,7 @@ function renderSesion() {
   if (p.reading) extra = `<p class="label">Palabras nuevas</p><label class="sr" for="sText">Palabras nuevas</label><textarea id="sText" style="min-height:110px" placeholder="Una por línea">${esc(sess.text)}</textarea>
     <div class="actions"><button class="btn ghost" type="button" data-ask="lectura">Explícame estas palabras</button></div><div class="reply serif" id="sReply" aria-live="polite">${sess.reply ? '<span class="who">Coach</span>' + esc(sess.reply) : ''}</div>`;
   const last = sess.idx === sess.parts.length - 1;
-  const proxima = sess.ending && PROG(sess.type) ? sess.list.map((x) => { const g = sugerencia(x, sess.sets[x[0]], (sess.rpe || {})[x[0]], Math.min(12, sess.w + 1)); return g && g.w ? `<li><b>${esc(x[0])}:</b> ${esc(g.txt)}</li>` : ''; }).join('') : '';
+  const proxima = sess.ending && PROG(sess.type) ? sess.list.map((x) => { const g = sugerencia(x, sess.sets[x[0]], (sess.rpe || {})[x[0]], sess.w % 12 + 1); return g && g.w ? `<li><b>${esc(x[0])}:</b> ${esc(g.txt)}</li>` : ''; }).join('') : '';
   const ending = sess.ending ? `<div class="card">${proxima ? `<p class="label" style="margin-top:0">Para la próxima vez</p><ul class="cues">${proxima}</ul><p class="count">Es solo una sugerencia: la aplicas tú con «Usar» en la siguiente sesión.</p>` : ''}<p class="serif">${sess.entreno ? '¿Qué tan dura fue la sesión?' : '¿Terminamos?'}</p>${sess.entreno ? `<div class="scale ten" role="group" aria-label="Esfuerzo del 1 al 10">${Array.from({ length: 10 }, (_, i) => `<button type="button" data-effort="${i + 1}" aria-pressed="${sess.effort === i + 1}">${i + 1}</button>`).join('')}</div>` : ''}<div class="actions"><button class="btn accent" type="button" data-act="save">Guardar y volver</button><button class="btn ghost" type="button" data-act="unend">Seguir</button></div></div>` : '';
   $('view').innerHTML = `
     <div class="sesbar"><a href="#hoy" class="count">← Hoy · se guarda</a><span class="count">${esc(sess.subtitle)}</span></div>
@@ -394,7 +425,7 @@ function renderSesion() {
     <div class="ring${p.strength ? ' small' : ''}"><svg id="sRing" viewBox="0 0 290 290" role="img" aria-label="Temporizador">${ring.svg}</svg>
       <div class="center"><span class="when" id="sTop">${esc(ring.top)}</span><span class="big" id="sBig">${ring.big}</span><span class="count" id="sLow">${esc(ring.low)}</span></div></div>
     <div class="actions"><button class="btn wide" type="button" data-act="play">${sess.runStart ? 'Pausar' : sess.acc ? 'Seguir' : 'Iniciar'}</button><button class="btn ghost" type="button" data-act="${last ? 'end' : 'next'}">${last ? 'Terminar' : 'Siguiente parte'}</button></div>
-    <p class="label">${esc(p.name)} · ${p.min} min</p>${p.boxTec ? clipHTML(MEDIA_BOXEO[progWeek(fromKey(sess.dayKey)) - 1], 'Técnica de la semana') : ''}${p.body}${extra}${ending}
+    <p class="label">${esc(p.name)} · ${p.min} min</p>${suaveHTML(p)}${p.clip ? clipHTML(p.clip, 'Técnica de hoy') : p.boxTec ? clipHTML(MEDIA_BOXEO[progWeek(fromKey(sess.dayKey)) - 1], 'Técnica de la semana') : ''}${p.body}${extra}${ending}
     <div class="actions" style="margin-top:var(--s6)"><button class="btn danger" type="button" data-act="discard">Descartar sesión</button></div>`;
   updateRest();
 }
@@ -417,6 +448,7 @@ function saveSession() {
   if (sess.notes) rec.notes = sess.notes;
   if (sess.reply) rec.reply = sess.reply.slice(0, 4000);
   if (sess.checks) rec.checks = sess.checks;
+  if (sess.suave) rec.suave = true;
   day.ses[sess.blockId] = rec;
   day.done[sess.blockId] = true;
   saveDay(sess.dayKey);
@@ -428,7 +460,7 @@ async function sessionAsk(kind) {
   if (!txt.trim()) { $('sReply').textContent = kind === 'diario' ? 'Escribe primero tu diario.' : 'Escribe primero tus notas o palabras.'; return; }
   const prompt = kind === 'diario' ? `Eres coach de inglés de un hispanohablante mexicano de nivel intermedio-avanzado. Corrige este diario. Responde en español: primero la versión corregida en inglés, luego hasta cinco errores importantes con su explicación breve, y termina con una frase de ánimo concreta. Diario:\n\n${txt}` :
     kind === 'lectura' ? `Explica en español, breve y con un ejemplo en inglés cada una, estas palabras o expresiones que encontró un lector de finanzas de nivel intermedio-avanzado:\n\n${txt}` :
-    `Eres tutor de análisis de datos y finanzas. El tema de la semana es «${sess.subtitle}». El estudiante es contador y quiere entender la teoría y auditar lo que hace la IA, no memorizar código. Responde en español, claro y en menos de 200 palabras, a sus notas y preguntas:\n\n${txt}`;
+    `Eres tutor de finanzas, datos e IA aplicada. El tema de la semana es «${sess.subtitle}». El estudiante es contador y quiere entender la teoría y auditar lo que hace la IA, no memorizar código. Responde en español, claro y en menos de 200 palabras, a sus notas y preguntas:\n\n${txt}`;
   $('sReply').innerHTML = '<span class="who">Coach</span>Pensando…';
   try { sess.reply = await ask([{ role: 'user', content: prompt }], (t) => { $('sReply').innerHTML = '<span class="who">Coach</span>' + esc(t); }); $('sReply').innerHTML = '<span class="who">Coach</span>' + esc(sess.reply); persistSess(); }
   catch (e) { $('sReply').textContent = askError(e); }
@@ -438,10 +470,10 @@ async function sessionAsk(kind) {
 let weekSel = null;
 function weekDays(d) { const w = d.getDay() || 7, mon = addDays(midnight(d), 1 - w); return Array.from({ length: 7 }, (_, i) => addDays(mon, i)); }
 function ratio(d) { const tr = tracked(dayPlan(d)), day = S.days[key(d)]; if (!tr.length || !day) return 0; return tr.filter((b) => day.done && day.done[b.id]).length / tr.length; }
-function progLabel(d) { const pd = progDay(d); return pd < 1 ? `Ensayo · ${faltan(1 - pd).toLowerCase()} para el arranque` : pd > 84 ? 'Programa completo' : `Semana ${progWeek(d)} del programa`; }
+function progLabel(d) { const pd = progDay(d); return pd < 1 ? `Ensayo · ${faltan(1 - pd).toLowerCase()} para el arranque` : pd > 84 ? (PERFIL === 'josue' ? `Semana ${rawWeek(d) + 1} · ${carrera(d).fase}` : 'Programa completo') : `Semana ${progWeek(d)} del programa`; }
 // Cada bloque registrable cae en una habilidad; la cuadrícula muestra la semana de un vistazo.
-const SKILL = (b) => (!b.track ? null : b.act === 'boxeo' ? 'boxeo' : FUERZA[b.act] ? 'fuerza' : b.kind === 'ingles' ? 'ingles' : b.kind === 'datos' ? 'datos' : b.kind === 'comida' ? 'comida' : b.kind === 'coach' ? 'coach' : 'otro');
-const SKN = { boxeo: 'Boxeo', fuerza: PERFIL === 'yari' ? 'Gimnasio' : 'Fuerza', ingles: 'Inglés', datos: 'Datos', comida: 'Comida', coach: 'Revisión', otro: 'Otros' };
+const SKILL = (b) => (!b.track || b.opt ? null : b.kind === 'marca' ? 'marca' : b.act === 'boxeo' ? 'boxeo' : FUERZA[b.act] ? 'fuerza' : b.kind === 'ingles' ? 'ingles' : b.kind === 'datos' ? 'datos' : b.kind === 'comida' ? 'comida' : b.kind === 'coach' ? 'coach' : 'otro');
+const SKN = { boxeo: 'Boxeo', fuerza: PERFIL === 'yari' ? 'Gimnasio' : 'Entreno', ingles: 'Inglés', datos: 'Carrera', marca: 'Black Frame', comida: 'Comida', coach: 'Revisión', otro: 'Otros' };
 function renderSemana() {
   const today = midnight(new Date()), days = weekDays(today);
   let doneN = 0, totN = 0;
@@ -539,20 +571,29 @@ function compraHTML(d) {
 }
 
 // ───────── Avance ─────────
-const PLAN_TOTAL = { boxeo: 24, fuerza: 48, ingles: 48, datos: 36 };
+// Josué: el avance va por bloques de 12 semanas y los totales salen del horario mismo.
+const bloque12 = (d) => addDays(START, PERFIL === 'josue' ? 84 * Math.max(0, Math.floor((progDay(d) - 1) / 84)) : 0);
+function avanceJosue(ini) {
+  const c = { fuerza: [0, 0], ingles: [0, 0], datos: [0, 0], marca: [0, 0] };
+  for (let i = 0; i < 84; i++) {
+    const d = addDays(ini, i), done = (S.days[key(d)] || {}).done || {};
+    dayPlan(d).forEach((b) => { const s = c[SKILL(b)]; if (s) { s[1]++; if (done[b.id]) s[0]++; } });
+  }
+  return [['Entreno', 'var(--accent)', 'fuerza', 66], ['Inglés', 'var(--slate)', 'ingles', 53], ['Carrera', 'var(--olive)', 'datos', 40], ['Black Frame', 'var(--ink)', 'marca', 27]]
+    .filter(([, , k]) => c[k][1]).map(([n, col, k, r]) => [n, col, c[k][0] / c[k][1], r, c[k][0], c[k][1]]);
+}
 function renderAvance() {
   const today = midnight(new Date()), pd = progDay(today);
-  const counts = { boxeo: 0, fuerza: 0, ingles: 0, datos: 0, comida: 0 };
+  const ini = bloque12(today), counts = { fuerza: 0, comida: 0 };
   Object.keys(S.days).forEach((k) => {
     const d = fromKey(k); if (d < START) return;
     const day = S.days[k], plan = dayPlan(d);
     plan.forEach((b) => { if (!day.done || !day.done[b.id]) return;
-      if (b.box) counts.boxeo++;
-      if (b.act === 'boxeo') counts.boxeo++; else if (FUERZA[b.act]) counts.fuerza++; else if (b.kind === 'comida' && b.track) counts.comida++; else if (b.act === 'datos') counts.datos++; else if (b.act === 'diario' || b.act === 'lectura') counts.ingles++; });
+      if (FUERZA[b.act]) counts.fuerza++; else if (b.kind === 'comida' && b.track) counts.comida++; });
   });
-  const skills = PERFIL === 'yari' ? [['Gimnasio', 'var(--accent)', counts.fuerza / 48, 66, counts.fuerza, 48], ['Comidas con proteína', 'var(--ochre)', counts.comida / 168, 53, counts.comida, 168]] : [['Boxeo', 'var(--accent)', counts.boxeo / PLAN_TOTAL.boxeo, 66, counts.boxeo, PLAN_TOTAL.boxeo], ['Fuerza', 'var(--ink)', counts.fuerza / PLAN_TOTAL.fuerza, 53, counts.fuerza, PLAN_TOTAL.fuerza], ['Inglés', 'var(--slate)', counts.ingles / PLAN_TOTAL.ingles, 40, counts.ingles, PLAN_TOTAL.ingles], ['Datos', 'var(--olive)', counts.datos / PLAN_TOTAL.datos, 27, counts.datos, PLAN_TOTAL.datos]];
+  const skills = PERFIL === 'yari' ? [['Gimnasio', 'var(--accent)', counts.fuerza / 48, 66, counts.fuerza, 48], ['Comidas con proteína', 'var(--ochre)', counts.comida / 168, 53, counts.comida, 168]] : avanceJosue(ini);
   const rings = skills.map(([, col, p, r]) => { const c = 2 * Math.PI * r; return `<circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="75" cy="75" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-dasharray="${f1(c * Math.min(1, p))} ${f1(c)}" transform="rotate(-90 75 75)"/>`; }).join('');
-  const grid = Array.from({ length: 12 }, (_, i) => `<span class="wk" aria-hidden="true">${i + 1}</span>`).join('') + Array.from({ length: 84 }, (_, i) => { const col = i % 12, row = Math.floor(i / 12), n = col * 7 + row, d = addDays(START, n); let cls = ''; if (d <= today) { const r = ratio(d); cls = r >= 1 ? 'c' : r > 0 ? 'p' : d < today ? 'n' : ''; } if (+d === +today) cls += ' h'; return `<span class="${cls}" title="${d.getDate()} ${MONTHS[d.getMonth()]}"></span>`; }).join('');
+  const grid = Array.from({ length: 12 }, (_, i) => `<span class="wk" aria-hidden="true">${i + 1}</span>`).join('') + Array.from({ length: 84 }, (_, i) => { const col = i % 12, row = Math.floor(i / 12), n = col * 7 + row, d = addDays(ini, n); let cls = ''; if (d <= today) { const r = ratio(d); cls = r >= 1 ? 'c' : r > 0 ? 'p' : d < today ? 'n' : ''; } if (+d === +today) cls += ' h'; return `<span class="${cls}" title="${d.getDate()} ${MONTHS[d.getMonth()]}"></span>`; }).join('');
   const pesos = (S.perfil.pesos || []).filter((p) => p.peso).sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
   let pesoHTML = `<p class="sub serif">Escribe tu peso aquí, en ayunas${PERFIL === 'josue' ? ', los lunes y jueves' : ', una vez por semana'}; con dos registros aparece la línea.</p>`;
   if (pesos.length >= 2) {
@@ -572,11 +613,11 @@ function renderAvance() {
   const last7 = Array.from({ length: 7 }, (_, i) => S.days[key(addDays(today, -i))]).filter((d) => d && d.sleep);
   const sleepAvg = last7.length ? (last7.reduce((a, d) => a + d.sleep, 0) / last7.length).toFixed(1) : null;
   $('view').innerHTML = `
-    <h1 class="serif">${pd < 1 ? `${faltan(1 - pd)}. <em>Esto es el ensayo.</em>` : pd > 84 ? 'Programa completo. <em>Doce semanas recorridas.</em>' : `Vas en la semana ${progWeek(today)}. <em>${pd >= 77 ? 'La recta final.' : pd >= 56 ? 'Dos tercios del camino.' : pd >= 28 ? 'Un tercio del camino.' : 'El arranque.'}</em>`}</h1>
+    <h1 class="serif">${pd < 1 ? `${faltan(1 - pd)}. <em>Esto es el ensayo.</em>` : pd > 84 ? (PERFIL === 'josue' ? `Vas en la semana ${rawWeek(today) + 1}. <em>${carrera(today).fase}.</em>` : 'Programa completo. <em>Doce semanas recorridas.</em>') : `Vas en la semana ${progWeek(today)}. <em>${pd >= 77 ? 'La recta final.' : pd >= 56 ? 'Dos tercios del camino.' : pd >= 28 ? 'Un tercio del camino.' : 'El arranque.'}</em>`}</h1>
     <div class="split"><svg width="136" height="136" viewBox="0 0 150 150" role="img" aria-label="Avance por habilidad" style="flex:none">${rings}</svg>
       <div style="flex:1">${skills.map(([n, col, p, , cnt, tot]) => `<div class="skill"><span><i style="background:${col}"></i>${n}</span><b>${cnt} <small class="count">de ${tot}</small></b></div>`).join('')}</div></div>
-    <p class="count" style="margin-top:8px">Sesiones hechas sobre las del programa de 12 semanas.</p>
-    <p class="label">Los 84 días</p><div class="grid84" role="img" aria-label="Días del programa: ${Array.from({ length: 84 }, (_, i) => addDays(START, i)).filter((d) => d <= today && ratio(d) >= 1).length} cumplidos de 84">${grid}</div>
+    <p class="count" style="margin-top:8px">Hechas sobre las de este bloque de 12 semanas.</p>
+    <p class="label">Los 84 días</p><div class="grid84" role="img" aria-label="Días del programa: ${Array.from({ length: 84 }, (_, i) => addDays(ini, i)).filter((d) => d <= today && ratio(d) >= 1).length} cumplidos de 84">${grid}</div>
     <p class="count" style="margin-top:8px">Cada columna es una semana. Lleno: cumplido · medio: parcial · gris: no hecho · contorno: por venir · aro naranja: hoy.</p>
     <p class="label">Peso y cintura</p>
     <div class="pair" style="margin-top:var(--s2)"><div><label for="peso">Peso en ayunas</label><input class="field" id="peso" inputmode="decimal" placeholder="— ${PX.peso}" value="${esc(hoyMed.peso || '')}"></div><div><label for="cintura">Cintura</label><input class="field" id="cintura" inputmode="decimal" placeholder="— cm" value="${esc(hoyMed.cintura || '')}"></div></div>
@@ -601,8 +642,8 @@ function openAjustes() {
   nubeStatus();
 }
 function openPeso() {
-  const hoy = new Date(), dia = DAYS[hoy.getDay()], fotos = PERFIL === 'josue' && hoy.getDay() === 1 && (progDay(hoy) <= 7 || progWeek(hoy) % 4 === 0) && progDay(hoy) >= 1;
-  showSheet(`<h3 class="serif" id="sheetTitle">${dia[0].toUpperCase() + dia.slice(1)} de medidas. <em>¿Cuánto pesas hoy?</em></h3><p class="sub serif">En ayunas, después de ir al baño. ${PERFIL === 'josue' ? 'La cintura, a la altura del ombligo, sin apretar.' : 'La cintura, cada dos semanas.'}</p>${fotos ? '<p class="sub serif"><b>Hoy tocan fotos:</b> misma luz, misma hora y misma ropa; de frente, de lado y de espaldas.</p>' : ''}
+  const hoy = new Date(), dia = DAYS[hoy.getDay()];
+  showSheet(`<h3 class="serif" id="sheetTitle">${dia[0].toUpperCase() + dia.slice(1)} de medidas. <em>¿Cuánto pesas hoy?</em></h3><p class="sub serif">En ayunas, después de ir al baño. ${PERFIL === 'josue' ? 'La cintura, a la altura del ombligo, sin apretar.' : 'La cintura, cada dos semanas.'}</p>
     <div class="pair"><div><label for="sPeso">Peso</label><input class="field" id="sPeso" inputmode="decimal" placeholder="— ${PX.peso}"></div><div><label for="sCintura">Cintura</label><input class="field" id="sCintura" inputmode="decimal" placeholder="— cm"></div></div>
     <p class="sub serif" id="sMsg" aria-live="polite"></p>
     <div class="actions"><button class="btn accent wide" type="button" data-act="medidas-s">Guardar</button></div>
@@ -758,7 +799,7 @@ function weekSummary() {
     lines.push(`${DAYS[d.getDay()]} ${d.getDate()}: hecho [${hechos.join(', ')}]; pendiente [${faltan.join(', ')}]; sueño ${day.sleep || 's/d'}/5; ${ses ? 'sesiones: ' + ses + '; ' : ''}cierre: ${day.cierre ? (day.cierre.igual ? 'todo según el plan' : [...day.cierre.cambios, day.cierre.nota].filter(Boolean).join(', ')) : 's/d'}; comida: ${day.comida ? (day.comida.ok ? 'siguió el menú' : 'se salió' + (day.comida.nota ? ' (' + day.comida.nota + ')' : '')) : 's/d'}`);
   }
   const pesos = (S.perfil.pesos || []).slice(-4).map((p) => `${p.fecha}: ${p.peso || '—'} ${PX.peso}, cintura ${p.cintura || '—'} cm`).join('; ');
-  return `Programa de 12 semanas que empieza el ${START.getDate()} de ${MONTHS[START.getMonth()]} de ${START.getFullYear()} (${progDay(today) < 1 ? `hoy es ensayo: faltan ${1 - progDay(today)} días para el arranque` : progDay(today) > 84 ? 'el programa ya terminó' : `hoy es día ${progDay(today)}, semana ${progWeek(today)}`}). Objetivos: ${PX.objetivos}. ${PX.vida}\nÚltimos 7 días:\n${lines.join('\n')}\nMedidas recientes: ${pesos || 'sin registros'}.`;
+  return `${PERFIL === 'josue' ? `Fase de carrera: ${carrera(today).fase}. ` : ''}Programa de 12 semanas que empieza el ${START.getDate()} de ${MONTHS[START.getMonth()]} de ${START.getFullYear()} (${progDay(today) < 1 ? `hoy es ensayo: faltan ${1 - progDay(today)} días para el arranque` : progDay(today) > 84 ? (PERFIL === 'josue' ? `ya va en la semana ${rawWeek(today) + 1}` : 'el programa ya terminó') : `hoy es día ${progDay(today)}, semana ${progWeek(today)}`}). Objetivos: ${PX.objetivos}. ${PX.vida}\nÚltimos 7 días:\n${lines.join('\n')}\nMedidas recientes: ${pesos || 'sin registros'}.`;
 }
 function renderCoach() {
   const today = new Date(), k = key(today), last = (S.perfil.pesos || []).find((p) => p.fecha === k) || {};
@@ -895,7 +936,7 @@ function route() {
   const h = (location.hash || '#hoy').slice(1), now = new Date(), pd = progDay(now);
   // Coach salió de la barra hasta que esté conectado; un enlace viejo a #coach abre Avance.
   const name = h.startsWith('sesion-') ? 'sesion' : ['hoy', 'semana', 'mesa', 'avance'].includes(h) ? h : h === 'coach' ? 'avance' : 'hoy';
-  $('dayNo').textContent = pd > 84 ? 'Programa completo' : pd >= 1 ? `Día ${pd} de 84` : `${faltan(1 - pd)} · ensayo`;
+  $('dayNo').textContent = pd > 84 ? (PERFIL === 'josue' ? `Semana ${rawWeek(now) + 1}` : 'Programa completo') : pd >= 1 ? `Día ${pd} de 84` : `${faltan(1 - pd)} · ensayo`;
   $('dateTxt').textContent = `${DAYS[now.getDay()]} ${now.getDate()} · ${MONTHS[now.getMonth()]}`;
   const v = $('view'), same = vista === name, abiertos = same ? [...v.querySelectorAll('details')].map((d, i) => d.open ? i : -1).filter((i) => i >= 0) : [], y = window.scrollY || 0;
   if (!same) { v.classList.remove('view'); void v.offsetWidth; v.classList.add('view'); }
@@ -950,6 +991,10 @@ document.addEventListener('click', (e) => {
   else if (t.dataset.act === 'next') { (sess.spent = sess.spent || [])[sess.idx] = elapsed(); sess.acc = 0; sess.runStart = sess.runStart ? Date.now() : null; sess.idx++; renderSesion(); window.scrollTo(0, 0); }
   else if (t.dataset.act === 'end') { sess.ending = true; renderSesion(); setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 50); }
   else if (t.dataset.act === 'unend') { sess.ending = false; renderSesion(); }
+  else if (t.dataset.act === 'suave') {
+    const d = fromKey(sess.dayKey), b = dayPlan(d).find((x) => x.id === sess.blockId), n = sesion2027(b, d, !sess.suave);
+    Object.assign(sess, { suave: n.suave, list: n.list, parts: n.parts, subtitle: n.subtitle }); persistSess(); renderSesion();
+  }
   else if (t.dataset.act === 'save') saveSession();
   else if (t.dataset.act === 'discard') { if (confirm('¿Descartar esta sesión? No se guarda nada de ella.')) { sess = null; dropSess(); clearInterval(tick); location.hash = '#hoy'; } return; }
   else if (t.dataset.act === 'rest') { sess.rest = Date.now(); if (!sess.runStart) sess.runStart = Date.now(); tickSession(); }
