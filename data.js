@@ -51,6 +51,13 @@ Object.assign(window.FUERZA, {
     ['Peso muerto rumano con mancuernas', 3, '10', 75], ['Curl inclinado', 2, '10–12', 0, { chico: 1, par: 'x' }],
     ['Extensión de tríceps acostado', 2, '10–12', 60, { chico: 1 }]]
 });
+// Semana sin banco (31 dic al 10 ene) y, al llegar el banco, una semana igual con dos cambios para comparar cargas.
+window.FUERZA_SIN_BANCO = {
+  gA: [['Press de piso con mancuernas', 3, '10–12', 90], ['Lagartijas', 3, '8–12', 75], ['Press militar de pie', 3, '8–10', 90], ['Elevaciones laterales', 3, '12–15', 60], ['Tríceps sobre la cabeza, de pie', 3, '10–12', 60]],
+  gB: [['Remo inclinado con mancuernas', 3, '10–12', 75], ['Remo a una mano apoyado en la rodilla', 3, '10–12 por lado', 60], ['Peso muerto rumano con mancuernas', 3, '10–12', 75], ['Sentadilla goblet', 3, '10–12', 75], ['Curl de bíceps alterno', 3, '10–12', 45], ['Puente de glúteo en piso', 3, '12–15', 45]],
+  gC: [['Sentadilla goblet con pausa', 3, '8–10', 75], ['Press de piso con mancuernas', 3, '10–12', 75], ['Remo inclinado con mancuernas', 3, '10–12', 75], ['Desplantes reversos', 3, '8 por lado', 60], ['Elevaciones laterales', 3, '12–15', 45], ['Plancha', 3, '30 s', 45]]
+};
+window.CON_BANCO = { 'Press de piso con mancuernas': 'Press banca con mancuernas', 'Puente de glúteo en piso': 'Hip thrust con mancuerna' };
 // Boxeo solo como calentamiento técnico en sombra: [tema, qué hacer, señales, video de MEDIA.boxeo]. Sin combate ni defensa contra golpes.
 window.BOXEO_BASE = [
  ['Guardia y pies', 'Pies al ancho de hombros, pie izquierdo adelante, rodillas sueltas y manos a la altura de las mejillas. Cambia el peso de un pie al otro sin perder la postura.', ['Codos cerrados, mentón abajo.', 'Talón trasero levantado.', 'Hombros relajados.'], 0],
@@ -61,6 +68,18 @@ window.BOXEO_BASE = [
 ];
 // Técnica por ejercicio: [carga inicial sugerida, señales cortas, el error más común].
 window.TECNICA = {
+  'Press de piso con mancuernas': ['10–14 kg por mano', ['Acostado, rodillas dobladas y pies firmes.', 'Baja hasta que el brazo toque el piso con suavidad.', 'Codos a unos 45 grados del cuerpo.'], 'Rebotar los codos en el piso.'],
+  'Lagartijas': ['Peso corporal', ['Cuerpo recto de cabeza a talones.', 'Baja con control, pecho cerca del piso.', 'Si cuesta, apoya las manos en algo firme y más alto.'], 'Dejar caer la cadera.'],
+  'Press militar de pie': ['8–10 kg por mano', ['Aprieta glúteos y abdomen.', 'Sube en línea recta sobre los hombros.', 'Baja hasta la altura de las orejas.'], 'Arquear la espalda baja.'],
+  'Tríceps sobre la cabeza, de pie': ['8–10 kg, una mancuerna a dos manos', ['Codos apuntando al frente y quietos.', 'Baja detrás de la cabeza hasta sentir estirar.', 'Abdomen firme, costillas abajo.'], 'Abrir los codos hacia los lados.'],
+  'Remo inclinado con mancuernas': ['10–12 kg por mano', ['Cadera atrás, espalda plana, rodillas suaves.', 'Lleva los codos hacia la cadera.', 'Baja lento hasta estirar los brazos.'], 'Redondear la espalda o levantarse en cada repetición.'],
+  'Remo a una mano apoyado en la rodilla': ['12–14 kg', ['Un pie adelante y la mano libre sobre esa rodilla.', 'Espalda plana, pecho hacia el piso.', 'Codo hacia la cadera, sin girar el tronco.'], 'Girar el cuerpo para subir el peso.'],
+  'Puente de glúteo en piso': ['12–16 kg sobre la cadera', ['Talones cerca de los glúteos.', 'Sube hasta alinear rodilla, cadera y hombro.', 'Aprieta un segundo arriba.'], 'Subir arqueando la espalda.'],
+  'Sentadilla goblet con pausa': ['12–16 kg', ['Mancuerna pegada al pecho.', 'Quédate dos segundos abajo, sin perder tensión.', 'Sube empujando todo el pie.'], 'Despegar los talones.'],
+  'Desplantes reversos': ['6–8 kg por mano', ['Da el paso hacia atrás y baja recto.', 'El peso queda en el pie de adelante.', 'Vuelve sin impulsarte con el pie de atrás.'], 'Dejar que la rodilla de adelante se meta hacia dentro.'],
+  'Plancha': ['Peso corporal', ['Codos bajo los hombros.', 'Aprieta glúteos y abdomen.', 'Respira corto y parejo.'], 'Dejar caer la cadera.'],
+  'Press banca con mancuernas': ['10–14 kg por mano', ['Pies firmes y omóplatos juntos sobre el banco.', 'Baja hasta la altura del pecho, codos a 45 grados.', 'Sube sin chocar las mancuernas.'], 'Abrir los codos en cruz.'],
+  'Hip thrust con mancuerna': ['14–18 kg sobre la cadera', ['Omóplatos apoyados en el borde del banco, bien firme.', 'Sube hasta que el tronco quede horizontal.', 'Mentón abajo, aprieta un segundo. En el video usa barra: tú, mancuerna.'], 'Arquear la espalda arriba.'],
   'Push press con mancuernas': ['8–10 kg por mano', ['Mancuernas en los hombros; flexiona poco las rodillas.', 'Estira las piernas rápido y deja que el impulso suba el peso.', 'Baja con control y acomódate antes de repetir.'], 'Arquear la espalda baja al empujar.'],
   'Swing con mancuerna': ['10–14 kg, una mancuerna a dos manos', ['Seguro bien cerrado y espacio libre al frente.', 'Cadera hacia atrás, espalda plana; no es una sentadilla.', 'Estira la cadera rápido: los brazos solo acompañan hasta el pecho.'], 'Redondear la espalda y levantar con los brazos.'],
   'Lagartija explosiva': ['Peso corporal', ['Baja con control, cuerpo recto.', 'Empuja rápido; las manos se despegan apenas del piso.', 'Cae con los codos suaves. Si cuesta, empuja rápido sin despegar.'], 'Dejar caer la cadera.'],

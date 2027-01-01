@@ -45,6 +45,14 @@ const blank = () => ({ done: {}, sleep: 0, ses: {}, comida: null });
 const getDay = (k) => (S.days[k] = Object.assign(blank(), S.days[k] || {}));
 const noSel = (k, v) => (k === '_sel' ? undefined : v);
 function saveLocal() { try { localStorage.setItem('bitacora-v2' + PK, JSON.stringify({ days: S.days, perfil: S.perfil }, noSel)); return true; } catch (e) { return false; } }
+// Aviso breve con «Deshacer», sobre la barra de abajo.
+let avisoFn = null, avisoT = null;
+function aviso(txt, fn) { avisoFn = fn; $('avisoTxt').textContent = txt; $('aviso').hidden = false; clearTimeout(avisoT); avisoT = setTimeout(() => { $('aviso').hidden = true; avisoFn = null; }, 6000); }
+function marcar(dk, id, hecho) {
+  const day = getDay(dk);
+  if (hecho) day.done[id] = true; else if (nubeOn()) day.done[id] = false; else delete day.done[id];
+  saveDay(dk); route(); if (sheet === 'dia:' + dk) openDia(dk, true);
+}
 function note(t) { $('saveNote').textContent = t; }
 function saveDay(k) {
   const ok = saveLocal();
@@ -120,77 +128,67 @@ function ringSVG(frac, dayFrac) {
   const arc = (r, len, total, col, w) => (len > 0.5 ? `<circle class="grow" cx="${C}" cy="${C}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${f1(len)} ${f1(total)}" style="--len:${f1(len)};--tot:${f1(total)}"/>` : '');
   return `<g transform="rotate(-90 ${C} ${C})"><circle cx="${C}" cy="${C}" r="${R2}" fill="none" stroke="var(--line)" stroke-width="3"/>${arc(R2, L2 * Math.min(1, dayFrac), L2, 'var(--ink)', 3)}<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="var(--line)" stroke-width="14"/>${frac > 0 ? arc(R, L * Math.min(1, Math.max(0.03, frac)), L, 'var(--accent)', 14) : ''}</g>`;
 }
-function legendHTML(plan) {
-  return [...new Set(plan.map((b) => b.kind))].map((k) => `<span><i style="background:${k === 'trabajo' ? 'repeating-linear-gradient(45deg,var(--soft) 0 1.4px,var(--hatch) 1.4px 4px)' : KINDS[k][1]}"></i>${KINDS[k][0]}</span>`).join('');
-}
 const inBlock = (b, h) => (b.s < b.e ? h >= b.s && h < b.e : h >= b.s || h < b.e);
-const actHref = (b) => (b.act === 'mesa' ? '#mesa' : b.act === 'coach' ? '#avance' : b.act ? '#sesion-' + b.id : '');
-// En una frase va en minúscula, salvo los nombres propios.
-const enFrase = (b) => (b.kind === 'marca' ? b.title : b.title.charAt(0).toLowerCase() + b.title.slice(1));
+const actHref = (b) => (b.act === 'mesa' ? '#mesa' : b.act === 'coach' ? (PERFIL === 'josue' ? '#semana' : '#avance') : b.act ? '#sesion-' + b.id : '');
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const minsTxt = (m) => (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) : '') : m + ' min');
 const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // ───────── Hoy ─────────
 // Primera pantalla: reloj y frase lado a lado, la acción, y solo lo que sigue. El día completo se abre aparte.
-let hoyAll = false, hoyDrawn = false;
+let hoyDrawn = false;
 // Agua: vasos del día contra la meta (Ajustes). El ritmo reparte la meta entre el desayuno y la hora de dormir.
 const aguaMeta = () => Math.min(20, Math.max(1, Math.round(+S.perfil.aguaMeta || 8)));
-function aguaHTML(day, plan, h) {
-  const meta = aguaMeta(), v = day.agua || 0, b0 = plan.find((b) => b.kind !== 'sueno'), zz = plan.find((b) => b.kind === 'sueno');
-  const ini = b0 ? b0.s : 6, fin = zz ? zz.s : 22, toca = h <= ini ? 0 : h >= fin ? meta : Math.floor(meta * (h - ini) / (fin - ini)), abajo = toca - v;
-  const msg = v >= meta ? 'Meta cumplida.' : abajo >= 2 ? `Vas ${abajo} vasos abajo para esta hora.` : abajo === 1 ? 'Vas 1 vaso abajo para esta hora.' : 'Vas a buen ritmo.';
-  return `<div class="card agua"><div class="n"><p class="serif">Agua: ${v} de ${meta} vasos</p><small>${msg}</small><span class="gotas" aria-hidden="true">${Array.from({ length: meta }, (_, i) => `<i class="${i < v ? 'y' : ''}"></i>`).join('')}</span></div><button type="button" class="menos" data-agua="-1" aria-label="Quitar un vaso"${v ? '' : ' disabled'}>−</button><button type="button" class="btn" data-agua="1">+ Vaso</button></div>`;
+function rapidosHTML(day, plan) {
+  const meta = aguaMeta(), v = day.agua || 0, bat = plan.find((b) => b.rapido), ok = bat && !!day.done[bat.id];
+  return `<div class="rapidos${bat ? '' : ' solo'}"><div class="rap"><span><b class="serif">Agua</b><small>${v} de ${meta} vasos</small></span><span class="bt"><button type="button" class="menos" data-agua="-1" aria-label="Quitar un vaso"${v ? '' : ' disabled'}>−</button><button type="button" class="mas" data-agua="1" aria-label="Sumar un vaso">+1</button></span></div>
+    ${bat ? `<button type="button" class="rap bat${ok ? ' ok' : ''}" data-toggle="${bat.id}" aria-pressed="${ok}"><span><b class="serif">Batido</b><small>${ok ? 'Hecho' : 'Proteína y creatina'}</small></span><span class="m" aria-hidden="true">${ok ? '✓' : ''}</span></button>` : ''}</div>`;
 }
+// Una sola cosa manda: lo de ahora (o lo siguiente), un botón para marcarlo, y debajo el día completo.
 function renderHoy() {
   const now = new Date(), k = key(now), day = getDay(k), plan = dayPlan(now), h = now.getHours() + now.getMinutes() / 60;
-  const cands = plan.filter((b) => b.kind !== 'sueno' && b.kind !== 'trabajo');
+  const lista = plan.filter((b) => !b.rapido), cands = lista.filter((b) => b.kind !== 'sueno');
   const cur = cands.find((b) => inBlock(b, h) && !day.done[b.id]);
-  const next = cands.filter((b) => b.track && b.s > h && !day.done[b.id]).sort((a, b) => a.s - b.s)[0];
-  const focus = cur ? { b: cur, now: true } : next ? { b: next, now: false } : null;
-  const tr = tracked(plan), n = tr.filter((b) => day.done[b.id]).length;
-  const showSleep = !day.sleep && dismissed('sleep-' + k);
-  let head, sub, when, readout, btn = '', big = '', unit = '', frac = 0;
+  const sig = (desde) => cands.filter((b) => b.s >= desde && b.s > h && !day.done[b.id]).sort((a, b) => a.s - b.s)[0];
+  const next = sig(0), focus = cur ? { b: cur, now: true } : next ? { b: next, now: false } : null;
+  const tr = tracked(plan), n = tr.filter((b) => day.done[b.id]).length, zz = plan.find((b) => b.kind === 'sueno');
+  let when, head, sub, btn = '', big, unit, frac = 0, luego = null;
   if (focus) {
-    const b = focus.b, mins = Math.round((b.s - h) * 60);
-    when = focus.now ? 'Ahora' : 'Lo que sigue';
-    readout = focus.now ? `quedan ${minsTxt(Math.max(1, Math.round(((b.e - h + 24) % 24) * 60)))}` : `en ${minsTxt(mins)}`;
-    const left = focus.now ? Math.max(1, Math.round(((b.e - h + 24) % 24) * 60)) : Math.max(1, mins), what = esc(enFrase(b));
+    const b = focus.b, span = ((b.e - b.s) + 24) % 24 || 24, left = Math.max(1, Math.round((focus.now ? ((b.e - h + 24) % 24) : b.s - h) * 60)), lleva = Math.round((((h - b.s) + 24) % 24) * 60);
+    when = focus.now ? 'Ahora' : 'Sigue'; head = esc(b.title);
     big = left < 60 ? String(left) : Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
-    unit = (left < 60 ? 'min' : 'h') + (focus.now ? ' de ' : ' para ') + what.replace(/ \d+ min$/, '');
-    const span = ((b.e - b.s) + 24) % 24 || 24; frac = focus.now ? (((h - b.s) + 24) % 24) / span : 0;
-    head = (focus.now ? 'Ahora toca ' : 'Hoy toca ') + esc(enFrase(b)) + (focus.now ? '.' : ` a las <em>${hm(b.s)}</em>${b.s >= 12 && h < 12 ? ' de la tarde' : ''}.`);
-    sub = b.sub + '.';
-    // Los bloques sin registro (baño, descanso, comida del sábado) solo se muestran: no se marcan.
-    btn = b.act ? `<a class="btn" href="${actHref(b)}">${b.act === 'mesa' ? 'Ver el menú' : b.act === 'coach' ? (PERFIL === 'josue' ? 'Ver mi avance' : 'Registrar peso') : (resumable(b.id) ? 'Seguir sesión' : 'Empezar sesión')} →</a>` : b.track && focus.now ? `<button class="btn" type="button" data-toggle="${b.id}">Marcar como hecho ✓</button>` : '';
-  } else { big = '✓'; unit = 'día terminado'; frac = 1; when = 'Listo por hoy'; readout = 'buenas noches'; const zz = plan.find((x) => x.kind === 'sueno'), dormir = zz && h < zz.s ? ` A dormir a las <em>${hm(zz.s).replace(':00', '')}.</em>` : '';
-    // Solo se felicita si de verdad se cumplió todo; si quedó algo, se invita a marcarlo sin regañar.
-    if (n >= tr.length) { head = 'Terminaste el día.' + dormir; sub = 'Mañana se escribe otra página.'; }
-    else { big = String(tr.length - n); unit = tr.length - n === 1 ? 'bloque sin marcar' : 'bloques sin marcar'; when = 'Por hoy'; frac = tr.length ? n / tr.length : 0; head = 'Ya no quedan bloques hoy.' + dormir; sub = 'Si hiciste algo, márcalo en el día completo; si no, mañana se retoma.'; }
-  }
-  const fi = focus ? plan.indexOf(focus.b) : -1;
-  const after = fi < 0 ? [] : plan.slice(fi + 1).filter((b) => b.kind !== 'sueno').slice(0, showSleep ? 2 : 3);
+    unit = (left < 60 ? 'min ' : 'h ') + (focus.now ? 'quedan' : 'faltan');
+    frac = focus.now ? (((h - b.s) + 24) % 24) / span : 0;
+    sub = focus.now ? `Desde las ${hm(b.s)} · ${lleva < 1 ? 'acaba de empezar' : 'llevas ' + minsTxt(lleva)}` : `A las ${hm(b.s)}`;
+    luego = focus.now ? next : sig(b.e - 1e-9);
+    const abrir = b.act ? `<a class="btn ghost" href="${actHref(b)}">${b.act === 'mesa' ? 'Ver el menú' : b.act === 'coach' ? 'Ver la semana' : resumable(b.id) ? 'Seguir sesión' : 'Abrir sesión'}</a>` : '';
+    btn = (focus.now && b.track ? `<button class="btn grande" type="button" data-toggle="${b.id}">Marcar hecho ✓</button>` : '') + abrir;
+  } else { when = 'Listo por hoy'; head = zz && h < zz.s ? 'Descansa.' : 'Buenas noches.'; sub = zz ? `A dormir a las ${hm(zz.s)}` : ''; big = '✓'; unit = 'por hoy'; frac = 1; }
+  const medir = PERFIL === 'josue' && PX.pesoDias.includes(now.getDay()) && !(S.perfil.pesos || []).some((p) => p.fecha === k && p.peso), cerrar = !day.cierre && h >= cierreHour(now);
   $('view').innerHTML = `
     <div class="hero">
-      <div class="dial${hoyDrawn ? '' : ' first'}"><svg viewBox="0 0 200 200" role="img" aria-label="${esc(focus ? (focus.now ? 'Ahora: ' : 'Sigue: ') + focus.b.title + ', ' + readout : 'Día terminado')}; ${n} de ${tr.length} bloques cumplidos">${ringSVG(frac, tr.length ? n / tr.length : 0)}</svg>
-        <div class="center" aria-hidden="true"><span class="num">${big}</span><span class="unit">${unit}</span><span class="now">${hm(h)}</span></div></div>
-      <div><span class="when">${esc(when)}</span><h1>${head}</h1><p class="sub serif">${esc(sub)}</p></div>
+      <div class="dial${hoyDrawn ? '' : ' first'}"><svg viewBox="0 0 200 200" role="img" aria-label="${esc(when + ': ' + (focus ? focus.b.title : 'nada pendiente'))}; ${n} de ${tr.length} bloques hechos">${ringSVG(frac, tr.length ? n / tr.length : 0)}</svg>
+        <div class="center" aria-hidden="true"><span class="num">${big}</span><span class="unit">${unit}</span></div></div>
+      <div><span class="when">${when}</span><h1>${head}</h1><p class="sub serif">${esc(sub)}</p>${focus && focus.b.sub ? `<p class="det">${esc(focus.b.sub)}</p>` : ''}</div>
     </div>
-    <div class="actions">${btn}${focus && focus.now && focus.b.track && focus.b.act ? `<button type="button" class="mk solo" data-toggle="${focus.b.id}" aria-pressed="false" aria-label="Marcar ${esc(focus.b.title)} como hecho">✓</button>` : ''}<span class="count">${n} de ${tr.length} bloques<br>cumplidos hoy</span></div>
-    ${aguaHTML(day, plan, h)}
-    ${showSleep ? `<div class="card sleep"><p class="serif">¿Cómo dormiste?</p><div class="scale" role="group" aria-label="Calidad del sueño del 1 al 5">${[1, 2, 3, 4, 5].map((v) => `<button type="button" data-sleep="${v}" aria-pressed="${day.sleep === v}">${v}</button>`).join('')}</div></div>` : ''}
-    ${after.length ? `<p class="label">Después</p>${after.map((b) => rowHTML(b, day, false)).join('')}` : ''}
-    <button type="button" class="more" data-act="hoy-all" aria-expanded="${hoyAll}">${hoyAll ? 'Ocultar el día completo' : 'Ver el día completo'}${CHEV}</button>
-    ${(hoyDrawn = true, '')}${hoyAll ? `<div class="legend">${legendHTML(plan)}</div><div style="margin-top:var(--s2)">${plan.map((b) => rowHTML(b, day, focus && focus.b.id === b.id)).join('')}</div>` : ''}`;
+    ${btn ? `<div class="actions hoybtn">${btn}</div>` : ''}
+    ${luego ? `<p class="luego">${focus.now ? 'Sigue' : 'Después'}: <b>${esc(luego.title)}</b> a las ${hm(luego.s)}</p>` : ''}
+    ${rapidosHTML(day, plan)}
+    <p class="label">Tu día · ${n} de ${tr.length}</p>
+    <div class="dia">${lista.map((b) => rowHTML(b, day, !!(focus && focus.now && focus.b.id === b.id), b.s < b.e && b.e <= h)).join('')}</div>
+    ${!day.sleep ? `<div class="card sleep"><p class="serif">¿Cómo dormiste? Del 1 al 5</p><div class="scale" role="group" aria-label="Calidad del sueño del 1 al 5">${[1, 2, 3, 4, 5].map((v) => `<button type="button" data-sleep="${v}">${v}</button>`).join('')}</div></div>` : ''}
+    ${medir || cerrar ? `<div class="actions">${medir ? '<button class="btn ghost" type="button" data-act="peso">Anotar peso y cintura</button>' : ''}${cerrar ? '<button class="btn ghost" type="button" data-act="cerrar-dia">Cerrar el día</button>' : ''}</div>` : ''}`;
+  hoyDrawn = true;
 }
+// Fila: hora, actividad y estado. El círculo marca o desmarca con un toque, también después de la hora.
 function rowHTML(b, day, isNow, past, noLinks, noMark) {
   const done = !!day.done[b.id];
-  const cls = ['row', done ? 'done' : '', isNow ? 'now' : '', b.kind === 'cuidado' ? 'quiet' : ''].join(' ');
-  const href = noLinks ? '' : actHref(b);
-  const left = `<span class="t serif">${hm(b.s)}</span><span class="n"><b class="serif">${esc(b.title)}</b><small>${esc(b.sub)}${past && b.track && !b.opt && !done ? ' · no se hizo' : ''}</small></span>`;
-  const main = href ? `<a class="main" href="${href}">${left}<span class="chv" aria-hidden="true">›</span></a>` : `<span class="main">${left}</span>`;
+  const cls = ['row', done ? 'done' : '', isNow ? 'now' : '', past && !done ? 'past' : '', b.track ? '' : 'quiet'].join(' ');
+  const href = noLinks ? '' : actHref(b), est = done ? 'Hecho' : isNow ? 'Ahora' : b.opt ? 'Opcional' : past && b.track ? 'Sin marcar' : '';
+  const left = `<span class="t serif">${hm(b.s)}</span><span class="n"><b class="serif">${esc(b.title)}</b><small>${est ? `<i>${est}</i> · ` : ''}${esc(b.sub)}</small></span>`;
+  const main = href ? `<a class="main" href="${href}">${left}</a>` : `<span class="main">${left}</span>`;
   const mark = b.track && !noMark ? `<button type="button" class="mk" data-toggle="${b.id}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} ${esc(b.title)}"><span class="m">${done ? '✓' : ''}</span></button>` : '<span class="gap"></span>';
-  return `<div class="${cls}">${mark}${main}</div>`;
+  return `<div class="${cls}">${main}${mark}</div>`;
 }
 
 // ───────── Sesiones ─────────
@@ -242,16 +240,28 @@ function buildSession(b, d) {
 const CARRERA_MODO = { mar: 0, jue: 1, sab: 2, dom: 3 };
 // Lunes, miércoles y viernes: 10 min de boxeo como calentamiento, fuerza y estirar; 60 en total. suave = viernes de semana pesada.
 function sesion2027(b, d, suave) {
-  const w = cicloWeek(d), n = Math.max(1, rawWeek(d) + 1), last = lastSes(b.act, d);
-  const base = FUERZA[b.act].map((x) => [x[0], setsFor(x, w), repsFor(x, w), x[3], x[4] || {}]);
+  const w = cicloWeek(d), n = Math.max(1, rawWeek(d) + 1), v = variante(d);
+  const base = v === 'base' ? FUERZA[b.act].map((x) => [x[0], setsFor(x, w), repsFor(x, w), x[3], x[4] || {}]) : window.FUERZA_SIN_BANCO[b.act].map((x) => [v === 'trans' ? window.CON_BANCO[x[0]] || x[0] : x[0], ...x.slice(1, 4), {}]);
   const list = suave ? base.filter((x) => !x[4].exp).map((x) => [x[0], Math.min(2, x[1]), ...x.slice(2)]) : base;
   const [tema, desc, cues, clip] = window.BOXEO_BASE[(n - 1) % window.BOXEO_BASE.length];
   // Lunes y miércoles con esfuerzo 8 o más: la app propone el viernes suave, pero no lo aplica sola.
   const duro = b.act === 'gC' && [2, 4].some((i) => { const s = ((S.days[key(addDays(d, -i))] || {}).ses || {}).main; return s && s.effort >= 8; });
-  return { type: b.act, title: b.title, subtitle: `Semana ${n} · ${suave ? 'viernes suave' : FASE[fase(w)]}`, entreno: true, puedeSuave: b.act === 'gC', suave, duro, sets: {}, rpe: {}, prev: (last && last.sets) || {}, prevRpe: (last && last.rpe) || {}, list, w, parts: [
+  const vt = { sin: 'sin banco', trans: 'con banco, mismas series' }[v];
+  return { type: b.act, simple: true, variante: v, title: b.title, subtitle: `Semana ${n} · ${suave ? 'viernes suave' : vt || FASE[fase(w)]}`, entreno: true, puedeSuave: b.act === 'gC', suave, duro, sets: {}, rpe: {}, prev: previas(list, d), prevRpe: {}, list, w, parts: [
     { name: 'Boxeo', min: 10, clip: MEDIA_BOXEO[clip], body: `<p class="label" style="margin-top:0">${esc(tema)}</p><p class="prose serif">${esc(desc)}</p><ul class="cues">${cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul><p class="sub serif">Es solo calentamiento, en sombra: 3 minutos de movilidad de hombros, cadera y tobillos, y 7 de técnica suave. Debes terminar con calor, no cansado.</p>` },
-    { name: 'Fuerza', min: 46, strength: true, body: `<p class="sub serif">${suave ? 'Hoy sin explosivos y con dos series por ejercicio. Deja 3 o 4 repeticiones de sobra.' : 'Haz una serie ligera antes del primero. El explosivo va primero y descansado: rápido y limpio, nunca al fallo. Si pierdes velocidad, para ahí.'}</p>` },
+    { name: 'Fuerza', min: 46, strength: true, body: `<p class="sub serif">${suave ? 'Hoy dos series por ejercicio, con 3 o 4 repeticiones de sobra.' : 'Termina la última serie con unas 2 repeticiones buenas de sobra. Sube de peso cuando todas lleguen al tope del rango con técnica limpia.' + (v === 'base' ? ' El explosivo va primero: rápido y limpio, nunca al fallo.' : '')} Si duele una articulación, deja ese ejercicio.`.trim() + `</p>` },
     { name: 'Estirar', min: 4, body: `<p class="prose serif">Pecho en el marco de una puerta, hombros cruzando el brazo y cadera, 30 segundos cada uno.</p>` }] };
+}
+// Banco: sin él hasta el 10 ene (o hasta que Josué toque «Ya llegó»); luego 7 días con dos cambios; después, la rutina base.
+function variante(d) {
+  const desde = S.perfil.bancoDesde || '2027-01-11', k = key(d);
+  return desde === 'no' || k < desde ? 'sin' : k < key(addDays(fromKey(desde), 7)) ? 'trans' : 'base';
+}
+// Lo último que se cargó en cada ejercicio, sin importar el día.
+function previas(list, d) {
+  const keys = Object.keys(S.days).filter((k) => fromKey(k) < midnight(d)).sort().reverse(), out = {};
+  list.forEach(([n]) => { for (const k of keys) { const m = (S.days[k].ses || {}).main, st = m && m.sets && m.sets[n]; if (st && st.some((x) => x && numW(x.w))) { out[n] = st; break; } } });
+  return out;
 }
 function lastSes(type, d) {
   const keys = Object.keys(S.days).filter((k) => fromKey(k) < midnight(d)).sort().reverse();
@@ -344,7 +354,7 @@ function sessionRing() {
   } else if (p.strength) {
     const totalSets = sess.list.reduce((a, x) => a + x[1], 0), doneSets = Object.values(sess.sets).reduce((a, x) => a + x.filter((s) => s && s.ok).length, 0), fr = totalSets ? doneSets / totalSets : 0;
     if (fr > 0.003) svg += `<path d="${arc(0, Math.min(359.9, 360 * fr))}" fill="none" stroke="var(--accent)" stroke-width="14"/>`;
-    top = `${doneSets} de ${totalSets} series`; big = fmtMin(e);
+    top = `${doneSets} de ${totalSets} ${sess.simple ? 'hechos' : 'series'}`; big = fmtMin(e);
     low = resting() ? `descanso ${fmtMin(restLeft())}` : 'tiempo de sesión';
   } else {
     const fr = Math.min(1, e / total);
@@ -355,13 +365,15 @@ function sessionRing() {
 }
 // Descanso entre series: 90 s. La barra de abajo lo deja siempre a la vista, aunque bajes por los ejercicios.
 const REST = 90, restLen = () => (sess && sess.restLen) || REST, resting = () => !!(sess && sess.rest && Date.now() - sess.rest < restLen() * 1000), restLeft = () => Math.max(0, restLen() - (Date.now() - sess.rest) / 1000);
-function setsCount() { const total = sess.list.reduce((a, x) => a + x[1], 0), done = Object.values(sess.sets).reduce((a, x) => a + x.filter((s) => s && s.ok).length, 0); return [done, total]; }
+function setsCount() {
+  if (sess.simple) return [sess.list.filter((x) => ((sess.sets[x[0]] || [])[0] || {}).ok).length, sess.list.length];
+  const total = sess.list.reduce((a, x) => a + x[1], 0), done = Object.values(sess.sets).reduce((a, x) => a + x.filter((s) => s && s.ok).length, 0); return [done, total]; }
 function updateRest() {
   const root = $('restRoot'), p = sess && sess.parts[sess.idx];
   if (!p || !p.strength) { root.innerHTML = ''; document.body.classList.remove('has-rest'); return; }
   document.body.classList.add('has-rest');
   const on = resting(), [done, total] = setsCount();
-  const t = on ? fmtMin(restLeft()) : fmtMin(elapsed()), l = (on ? 'Descanso' : sess.runStart ? 'Sesión en marcha' : 'Sesión en pausa') + ` · ${done} de ${total} series`;
+  const t = on ? fmtMin(restLeft()) : fmtMin(elapsed()), l = (on ? 'Descanso' : sess.runStart ? 'Sesión en marcha' : 'Sesión en pausa') + ` · ${done} de ${total} ${sess.simple ? 'ejercicios' : 'series'}`;
   let bar = root.querySelector('.restbar');
   if (!bar || bar.classList.contains('resting') !== on) {
     root.innerHTML = `<div class="restbar${on ? ' resting' : ''}" role="status"><span class="t" id="rbT"></span><span class="l" id="rbL"></span><button type="button" data-act="${on ? 'rest-skip' : 'rest'}">${on ? 'Saltar' : `Descanso ${restLen()} s`}</button></div>`;
@@ -386,16 +398,31 @@ async function wake(on) {
     else if (!on && wakeLock) { const w = wakeLock; wakeLock = null; await w.release(); }
   } catch (e) { wakeLock = null; }
 }
+// Un ejercicio = un toque. El peso es opcional y queda guardado para la próxima vez.
+function simpleHTML(x, ei) {
+  const [name, sets, reps, rest, o = {}] = x, s = (sess.sets[name] || [])[0] || {}, pv = (sess.prev[name] || []).find((q) => q && numW(q.w)) || {}, tec = TECNICA[name], n = esc(name), corporal = tec && tec[0] === 'Peso corporal';
+  return `<div class="ex simple${s.ok ? ' ok' : ''}">${clipHTML(MEDIA_FUERZA[name], name, true)}<b class="serif">${n}</b><small>${sets} × ${esc(reps)}${rest ? ` · descanso ${rest} s` : ''}</small>${o.exp ? '<small class="par">Explosivo</small>' : ''}${o.par ? '<small class="par">En pareja con el siguiente, sin descanso.</small>' : ''}${corporal ? '' : `<small>${pv.w ? `La vez pasada: ${esc(pv.w)} kg` : tec ? `Para empezar: ${esc(tec[0])}` : ''}</small>`}
+    <div class="uno">${corporal ? '' : `<label class="sr" for="w${ei}-0">Peso en kilos de ${n}, opcional</label><input id="w${ei}-0" inputmode="decimal" enterkeyhint="done" placeholder="kg" value="${esc(s.w || pv.w || '')}" class="${!s.w && pv.w ? 'prev' : ''}" data-ex="${n}" data-si="0" data-f="w">`}<button type="button" class="btn ${s.ok ? '' : 'ghost'}" aria-pressed="${!!s.ok}" data-ex="${n}" data-si="0" data-ei="${ei}" data-f="ok">${s.ok ? 'Hecho ✓' : 'Marcar hecho'}</button></div>
+    ${tec ? `<details class="como"><summary>Cómo se hace</summary><ul class="cues">${tec[1].map((c) => `<li>${esc(c)}</li>`).join('')}</ul><p class="err"><span aria-hidden="true">✕</span> Error común: ${esc(tec[2])}</p></details>` : ''}</div>`;
+}
+// El banco llega hacia el 10 de enero: un toque cambia la variante. Se ofrece solo antes de marcar ejercicios.
+function bancoHTML(p) {
+  if (!sess.simple || sess.idx > 1 || setsCount()[0] || sess.dayKey > '2027-01-31') return '';
+  const sin = sess.variante === 'sin';
+  if (!sin && S.perfil.bancoDesde) return '';
+  return `<div class="card" style="margin-bottom:var(--s3)"><p class="serif">${sin ? 'Sesión sin banco.' : 'Sesión con banco.'}</p><div class="actions"><button class="btn ghost" type="button" data-act="banco">${sin ? 'Ya llegó el banco' : 'Todavía no llega'}</button></div></div>`;
+}
 // Viernes: botón para bajar la intensidad cuando la semana pesó. Se puede cambiar mientras no haya series marcadas.
 function suaveHTML(p) {
-  if (!sess.puedeSuave || sess.idx > 1 || setsCount(true)[0]) return '';
+  if (!sess.puedeSuave || sess.idx > 1 || setsCount()[0]) return '';
   return `<div class="card" style="margin-bottom:var(--s3)"><p class="serif">${sess.suave ? 'Viernes suave activado.' : sess.duro ? 'Esta semana fue dura. ¿Bajamos la intensidad?' : '¿Llegas muy cargado?'}</p><div class="actions"><button class="btn ghost" type="button" data-act="suave">${sess.suave ? 'Volver a la sesión normal' : 'Hacer la versión suave'}</button></div></div>`;
 }
 function renderSesion() {
   const p = sess.parts[sess.idx], ring = sessionRing();
   const partsHTML = sess.parts.map((x, i) => `<span class="${i < sess.idx ? 'd' : i === sess.idx ? 'c' : ''}">${esc(x.name)}</span>`).join('<span>·</span>');
   let extra = '';
-  if (p.strength) extra = sess.list.map((x, ei) => {
+  if (p.strength && sess.simple) extra = sess.list.map(simpleHTML).join('');
+  else if (p.strength) extra = sess.list.map((x, ei) => {
     const [name, sets, reps, rest, o = {}] = x, prev = sess.prev[name] || [], cur = sess.sets[name] || [];
     const tgt = (String(reps).match(/^\d+/) || [''])[0], tec = TECNICA[name], prog = PROG(sess.type), rpe = (sess.rpe || {})[name];
     const sug = prog ? sugerencia(x, prev, (sess.prevRpe || {})[name], sess.w) : null;
@@ -416,8 +443,8 @@ function renderSesion() {
   if (p.reading) extra = `<p class="label">Palabras nuevas</p><label class="sr" for="sText">Palabras nuevas</label><textarea id="sText" style="min-height:110px" placeholder="Una por línea">${esc(sess.text)}</textarea>
     <div class="actions"><button class="btn ghost" type="button" data-ask="lectura">Explícame estas palabras</button></div><div class="reply serif" id="sReply" aria-live="polite">${sess.reply ? '<span class="who">Coach</span>' + esc(sess.reply) : ''}</div>`;
   const last = sess.idx === sess.parts.length - 1;
-  const proxima = sess.ending && PROG(sess.type) ? sess.list.map((x) => { const g = sugerencia(x, sess.sets[x[0]], (sess.rpe || {})[x[0]], sess.w % 12 + 1); return g && g.w ? `<li><b>${esc(x[0])}:</b> ${esc(g.txt)}</li>` : ''; }).join('') : '';
-  const ending = sess.ending ? `<div class="card">${proxima ? `<p class="label" style="margin-top:0">Para la próxima vez</p><ul class="cues">${proxima}</ul><p class="count">Es solo una sugerencia: la aplicas tú con «Usar» en la siguiente sesión.</p>` : ''}<p class="serif">${sess.entreno ? '¿Qué tan dura fue la sesión?' : '¿Terminamos?'}</p>${sess.entreno ? `<div class="scale ten" role="group" aria-label="Esfuerzo del 1 al 10">${Array.from({ length: 10 }, (_, i) => `<button type="button" data-effort="${i + 1}" aria-pressed="${sess.effort === i + 1}">${i + 1}</button>`).join('')}</div>` : ''}<div class="actions"><button class="btn accent" type="button" data-act="save">Guardar y volver</button><button class="btn ghost" type="button" data-act="unend">Seguir</button></div></div>` : '';
+  const proxima = sess.ending && !sess.simple && PROG(sess.type) ? sess.list.map((x) => { const g = sugerencia(x, sess.sets[x[0]], (sess.rpe || {})[x[0]], sess.w % 12 + 1); return g && g.w ? `<li><b>${esc(x[0])}:</b> ${esc(g.txt)}</li>` : ''; }).join('') : '';
+  const ending = sess.ending ? `<div class="card">${proxima ? `<p class="label" style="margin-top:0">Para la próxima vez</p><ul class="cues">${proxima}</ul><p class="count">Es solo una sugerencia: la aplicas tú con «Usar» en la siguiente sesión.</p>` : ''}<p class="serif">${sess.entreno ? '¿Qué tan dura fue la sesión?' : '¿Terminamos?'}</p>${sess.simple ? `<div class="scale" role="group" aria-label="Cómo estuvo">${[['Ligera', 4], ['Normal', 6], ['Muy pesada', 9]].map(([x, v]) => `<button type="button" data-effort="${v}" aria-pressed="${sess.effort === v}" style="font-size:15px">${x}</button>`).join('')}</div><label class="sr" for="sNotes">Nota corta</label><input class="field" id="sNotes" placeholder="Nota corta, si quieres" value="${esc(sess.notes || '')}" style="margin-top:var(--s2)">` : sess.entreno ? `<div class="scale ten" role="group" aria-label="Esfuerzo del 1 al 10">${Array.from({ length: 10 }, (_, i) => `<button type="button" data-effort="${i + 1}" aria-pressed="${sess.effort === i + 1}">${i + 1}</button>`).join('')}</div>` : ''}<div class="actions"><button class="btn accent" type="button" data-act="save">Guardar y volver</button><button class="btn ghost" type="button" data-act="unend">Seguir</button></div></div>` : '';
   $('view').innerHTML = `
     <div class="sesbar"><a href="#hoy" class="count">← Hoy · se guarda</a><span class="count">${esc(sess.subtitle)}</span></div>
     <h2 class="serif">${esc(sess.title)}</h2>
@@ -425,7 +452,7 @@ function renderSesion() {
     <div class="ring${p.strength ? ' small' : ''}"><svg id="sRing" viewBox="0 0 290 290" role="img" aria-label="Temporizador">${ring.svg}</svg>
       <div class="center"><span class="when" id="sTop">${esc(ring.top)}</span><span class="big" id="sBig">${ring.big}</span><span class="count" id="sLow">${esc(ring.low)}</span></div></div>
     <div class="actions"><button class="btn wide" type="button" data-act="play">${sess.runStart ? 'Pausar' : sess.acc ? 'Seguir' : 'Iniciar'}</button><button class="btn ghost" type="button" data-act="${last ? 'end' : 'next'}">${last ? 'Terminar' : 'Siguiente parte'}</button></div>
-    <p class="label">${esc(p.name)} · ${p.min} min</p>${suaveHTML(p)}${p.clip ? clipHTML(p.clip, 'Técnica de hoy') : p.boxTec ? clipHTML(MEDIA_BOXEO[progWeek(fromKey(sess.dayKey)) - 1], 'Técnica de la semana') : ''}${p.body}${extra}${ending}
+    <p class="label">${esc(p.name)} · ${p.min} min</p>${bancoHTML(p)}${suaveHTML(p)}${p.clip ? clipHTML(p.clip, 'Técnica de hoy') : p.boxTec ? clipHTML(MEDIA_BOXEO[progWeek(fromKey(sess.dayKey)) - 1], 'Técnica de la semana') : ''}${p.body}${extra}${ending}
     <div class="actions" style="margin-top:var(--s6)"><button class="btn danger" type="button" data-act="discard">Descartar sesión</button></div>`;
   updateRest();
 }
@@ -485,7 +512,7 @@ function renderSemana() {
     const day = S.days[key(d)] || {}, bs = plans[i].filter((b) => SKILL(b) === s);
     if (!bs.length) return `<span class="c${tc(d)}${last ? ' last' : ''}"></span>`;
     const n = bs.filter((b) => day.done && day.done[b.id]).length, st = n === bs.length ? 'y' : n ? 'h' : d < today ? 'n' : '';
-    const txt = st === 'y' ? 'hecho' : st === 'h' ? `${n} de ${bs.length}` : st === 'n' ? 'no se hizo' : 'pendiente';
+    const txt = st === 'y' ? 'hecho' : st === 'h' ? `${n} de ${bs.length}` : st === 'n' ? 'sin marcar' : 'pendiente';
     return `<span class="c${tc(d)}${last ? ' last' : ''}" role="img" aria-label="${SKN[s]}, ${DAYS[d.getDay()]}: ${txt}"><i class="dot ${st}"></i></span>`;
   };
   $('view').innerHTML = `
@@ -494,8 +521,13 @@ function renderSemana() {
     <div class="wgrid"><span></span>${days.map((d) => `<button type="button" class="dh${tc(d)}" data-dia="${key(d)}" aria-label="Ver ${DAYS[d.getDay()]} ${d.getDate()}"><small>${DAYS[d.getDay()][0].toUpperCase()}</small><b>${d.getDate()}</b></button>`).join('')}
       ${rows.map((s) => `<span class="sk">${SKN[s]}</span>${days.map((d, i) => cell(d, i, s, false)).join('')}`).join('')}
       <span class="sk">Sueño</span>${days.map((d) => { const v = (S.days[key(d)] || {}).sleep; return `<span class="c${tc(d)} last">${v ? `<span class="num" aria-label="Sueño ${v} de 5">${v}</span>` : ''}</span>`; }).join('')}</div>
-    <div class="wkey"><span><i class="dot y"></i>Hecho</span><span><i class="dot h"></i>A medias</span><span><i class="dot n"></i>No se hizo</span><span><i class="dot"></i>Pendiente</span></div>
-    <p class="sub serif" style="margin-top:var(--s4)">Toca un día para ver sus bloques y corregir lo que falte.</p>`;
+    <div class="wkey"><span><i class="dot y"></i>Hecho</span><span><i class="dot h"></i>A medias</span><span><i class="dot n"></i>Sin marcar</span><span><i class="dot"></i>Pendiente</span></div>
+    ${PERFIL === 'josue' ? semanaExtra(days, today) : ''}<p class="sub serif" style="margin-top:var(--s4)">Toca un día para ver o marcar sus bloques.</p>`;
+}
+// Agua y batido de la semana, con lo ya guardado.
+function semanaExtra(days, today) {
+  const v = days.filter((d) => d <= today).map((d) => S.days[key(d)] || {}), ag = v.filter((x) => x.agua), bat = v.filter((x) => x.done && x.done.batido).length;
+  return `<p class="serif" style="margin-top:var(--s4)">Batido: ${bat} de ${v.length} días. Agua: ${ag.length ? `${(ag.reduce((a, x) => a + x.agua, 0) / ag.length).toFixed(1).replace('.0', '')} vasos al día en promedio` : 'sin registro'}.</p>`;
 }
 function openDia(dk, keep) {
   const d = fromKey(dk), today = midnight(new Date()), day = getDay(dk), plan = dayPlan(d), fut = d > today;
@@ -580,7 +612,7 @@ function avanceJosue(ini) {
     dayPlan(d).forEach((b) => { const s = c[SKILL(b)]; if (s) { s[1]++; if (done[b.id]) s[0]++; } });
   }
   return [['Entreno', 'var(--accent)', 'fuerza', 66], ['Inglés', 'var(--slate)', 'ingles', 53], ['Carrera', 'var(--olive)', 'datos', 40], ['Black Frame', 'var(--ink)', 'marca', 27]]
-    .filter(([, , k]) => c[k][1]).map(([n, col, k, r]) => [n, col, c[k][0] / c[k][1], r, c[k][0], c[k][1]]);
+    .filter(([, , k]) => c[k][1] && (k !== 'marca' || new Date() >= new Date(2027, 2, 1))).map(([n, col, k, r]) => [n, col, c[k][0] / c[k][1], r, c[k][0], c[k][1]]);
 }
 function renderAvance() {
   const today = midnight(new Date()), pd = progDay(today);
@@ -605,9 +637,9 @@ function renderAvance() {
   } else if (pesos.length === 1) pesoHTML = `<p class="big-line">Primer registro: ${esc(pesos[0].peso)} ${PX.peso}. La línea aparece con el segundo.</p>`;
   const hoyMed = (S.perfil.pesos || []).find((p) => p.fecha === key(today)) || {};
   // Marcas de los ejercicios principales: la mejor serie de la primera sesión contra la más reciente.
-  const MARCAS = ['Press inclinado con mancuernas', 'Press de hombro con mancuernas', 'Remo a una mano con mancuerna', 'Elevaciones laterales'];
+  const MARCAS = ['Press inclinado con mancuernas', 'Press de hombro con mancuernas', 'Remo a una mano con mancuerna', 'Elevaciones laterales', 'Press de piso con mancuernas', 'Press banca con mancuernas'];
   const marcas = PERFIL !== 'josue' ? '' : MARCAS.map((n) => {
-    const hist = Object.keys(S.days).filter((k) => fromKey(k) >= START).sort().map((k) => { const m = S.days[k].ses && S.days[k].ses.main, st = m && m.sets && m.sets[n]; if (!st) return null; const best = st.filter((x) => x && numW(x.w) && +x.r).sort((a, b) => numW(b.w) - numW(a.w) || b.r - a.r)[0]; return best ? fmtW(numW(best.w)) + ' × ' + best.r : null; }).filter(Boolean);
+    const hist = Object.keys(S.days).filter((k) => fromKey(k) >= START).sort().map((k) => { const m = S.days[k].ses && S.days[k].ses.main, st = m && m.sets && m.sets[n]; if (!st) return null; const best = st.filter((x) => x && x.ok !== false && numW(x.w)).sort((a, b) => numW(b.w) - numW(a.w) || (b.r || 0) - (a.r || 0))[0]; return best ? fmtW(numW(best.w)) + (best.r ? ' × ' + best.r : ' kg') : null; }).filter(Boolean);
     return hist.length ? `<div class="skill"><span>${esc(n)}</span><b>${hist.length > 1 ? esc(hist[0]) + ' → ' : ''}${esc(hist[hist.length - 1])}</b></div>` : '';
   }).join('');
   const last7 = Array.from({ length: 7 }, (_, i) => S.days[key(addDays(today, -i))]).filter((d) => d && d.sleep);
@@ -618,7 +650,7 @@ function renderAvance() {
       <div style="flex:1">${skills.map(([n, col, p, , cnt, tot]) => `<div class="skill"><span><i style="background:${col}"></i>${n}</span><b>${cnt} <small class="count">de ${tot}</small></b></div>`).join('')}</div></div>
     <p class="count" style="margin-top:8px">Hechas sobre las de este bloque de 12 semanas.</p>
     <p class="label">Los 84 días</p><div class="grid84" role="img" aria-label="Días del programa: ${Array.from({ length: 84 }, (_, i) => addDays(ini, i)).filter((d) => d <= today && ratio(d) >= 1).length} cumplidos de 84">${grid}</div>
-    <p class="count" style="margin-top:8px">Cada columna es una semana. Lleno: cumplido · medio: parcial · gris: no hecho · contorno: por venir · aro naranja: hoy.</p>
+    <p class="count" style="margin-top:8px">Cada columna es una semana. Lleno: cumplido · medio: parcial · gris: sin marcar · contorno: por venir · aro naranja: hoy.</p>
     <p class="label">Peso y cintura</p>
     <div class="pair" style="margin-top:var(--s2)"><div><label for="peso">Peso en ayunas</label><input class="field" id="peso" inputmode="decimal" placeholder="— ${PX.peso}" value="${esc(hoyMed.peso || '')}"></div><div><label for="cintura">Cintura</label><input class="field" id="cintura" inputmode="decimal" placeholder="— cm" value="${esc(hoyMed.cintura || '')}"></div></div>
     <div class="actions"><button class="btn ghost" type="button" data-act="medidas">Guardar medidas</button><span class="count" id="medMsg" aria-live="polite"></span></div>
@@ -669,7 +701,7 @@ const NUBE_KEY = 'bitacora-nube' + PK;
 let nube = (() => { try { return JSON.parse(localStorage.getItem(NUBE_KEY) || 'null'); } catch (e) { return null; } })();
 const nubeOn = () => !!(nube && nube.key);
 function nubeSave() { try { localStorage.setItem(NUBE_KEY, JSON.stringify(nube)); } catch (e) {} }
-function nubeMark(k, perfil) { if (k) nube.pend[k] = 1; if (perfil) nube.pendP = 1; nubeSave(); nubeFlushSoon(); }
+function nubeMark(k, perfil) { if (k) nube.pend[k] = (nube.pend[k] || 0) + 1; if (perfil) nube.pendP = 1; nubeSave(); nubeFlushSoon(); }
 let nubeTimer = null, nubeBusy = false;
 function nubeFlushSoon() { clearTimeout(nubeTimer); nubeTimer = setTimeout(nubeSync, 800); }
 async function nubeFetch(path, opt = {}) {
@@ -677,6 +709,8 @@ async function nubeFetch(path, opt = {}) {
   if (r.status === 401) { const e = new Error('clave'); e.code = 401; throw e; }
   return r;
 }
+// Al desmarcar con nube queda done[id] = false hasta subirlo, para que al combinar no reviva la marca vieja.
+const sinFalsos = (d) => { for (const i in d.done || {}) if (!d.done[i]) delete d.done[i]; return d; };
 const cleanDay = (d) => { const b = JSON.parse(JSON.stringify(d || blank(), noSel)); delete b._sel; return b; };
 // Baja lo nuevo del servidor y sube lo pendiente. Devuelve true si todo quedó al día.
 async function nubeSync(full) {
@@ -685,21 +719,22 @@ async function nubeSync(full) {
   try {
     const r = await nubeFetch('/api/estado?since=' + (full ? 0 : nube.since || 0));
     const st = await r.json();
-    let changed = false;
+    let changed = false, otra = false;
     for (const [k, v] of Object.entries(st.days || {})) {
       if (v.updated <= (nube.upd[k] || 0)) continue;
       S.days[k] = nube.pend[k] ? mergeDay(cleanDay(S.days[k]), v.data) : v.data;
       nube.upd[k] = v.updated; changed = true;
     }
     if (st.perfil && st.perfil.updated > (nube.updP || 0)) {
-      S.perfil = nube.pendP ? Object.assign({}, st.perfil.data, S.perfil.aguaMeta ? { aguaMeta: S.perfil.aguaMeta } : {}, { pesos: mergePesos(S.perfil.pesos, st.perfil.data.pesos) }) : Object.assign({ pesos: [] }, st.perfil.data);
+      S.perfil = nube.pendP ? Object.assign({}, st.perfil.data, S.perfil.aguaMeta ? { aguaMeta: S.perfil.aguaMeta } : {}, S.perfil.bancoDesde ? { bancoDesde: S.perfil.bancoDesde } : {}, { pesos: mergePesos(S.perfil.pesos, st.perfil.data.pesos) }) : Object.assign({ pesos: [] }, st.perfil.data);
       nube.updP = st.perfil.updated; changed = true;
     }
     nube.since = st.now;
     for (const k of Object.keys(nube.pend)) {
-      let res = await nubeFetch('/api/dia/' + k, { method: 'PUT', body: JSON.stringify({ base: nube.upd[k] || 0, data: cleanDay(S.days[k]) }) });
-      if (res.status === 409) { const c = await res.json(); S.days[k] = mergeDay(cleanDay(S.days[k]), c.data); nube.upd[k] = c.updated; changed = true; res = await nubeFetch('/api/dia/' + k, { method: 'PUT', body: JSON.stringify({ base: c.updated, data: cleanDay(S.days[k]) }) }); }
-      if (res.ok) { nube.upd[k] = (await res.json()).updated; delete nube.pend[k]; }
+      const n = nube.pend[k];
+      let res = await nubeFetch('/api/dia/' + k, { method: 'PUT', body: JSON.stringify({ base: nube.upd[k] || 0, data: sinFalsos(cleanDay(S.days[k])) }) });
+      if (res.status === 409) { const c = await res.json(); S.days[k] = mergeDay(cleanDay(S.days[k]), c.data); nube.upd[k] = c.updated; changed = true; res = await nubeFetch('/api/dia/' + k, { method: 'PUT', body: JSON.stringify({ base: c.updated, data: sinFalsos(cleanDay(S.days[k])) }) }); }
+      if (res.ok) { nube.upd[k] = (await res.json()).updated; if (nube.pend[k] === n) { delete nube.pend[k]; sinFalsos(S.days[k]); } else otra = true; }
     }
     if (nube.pendP) {
       let res = await nubeFetch('/api/perfil', { method: 'PUT', body: JSON.stringify({ base: nube.updP || 0, data: S.perfil }) });
@@ -709,6 +744,7 @@ async function nubeSync(full) {
     nube.at = Date.now(); nube.err = ''; nubeSave(); saveLocal();
     if (changed && !typing() && !sheet && !(location.hash || '').startsWith('#sesion-')) route();
     else nubeStatus();
+    if (otra) nubeFlushSoon(); // se tocó algo mientras subía
     return !Object.keys(nube.pend).length && !nube.pendP;
   } catch (e) {
     nube.err = e.code === 401 ? 'La clave no es correcta.' : 'Sin señal: se sube cuando vuelva.'; nubeSave(); nubeStatus();
@@ -884,6 +920,7 @@ function showSheet(html, id, keep) {
 }
 function checkPrompts() {
   if (sheet || (location.hash || '').startsWith('#sesion-') || typing()) return;
+  if (PERFIL === 'josue') return; // Josué (31 dic 2026): nada tapa la pantalla Hoy; sueño, peso y cierre están al final de la lista.
   const now = new Date(), k = key(now), h = now.getHours() + now.getMinutes() / 60, day = getDay(k);
   if (h >= 3 && h < 21 && !day.sleep && !dismissed('sleep-' + k)) {
     showSheet(`<h3 class="serif" id="sheetTitle">${h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'}. <em>¿Qué tal dormiste?</em></h3><p class="sub serif">Del 1, muy mal, al 5, de maravilla.</p>
@@ -958,8 +995,8 @@ document.addEventListener('click', (e) => {
   const k = key(new Date());
   if (t.dataset.toggle) {
     const dk = sheet && sheet.startsWith('dia:') ? sheet.slice(4) : k, day = getDay(dk);
-    day.done[t.dataset.toggle] ? delete day.done[t.dataset.toggle] : (day.done[t.dataset.toggle] = true);
-    saveDay(dk); route(); if (sheet && sheet.startsWith('dia:')) openDia(dk, true); return;
+    const id = t.dataset.toggle, hecho = !day.done[id], b = dayPlan(fromKey(dk)).find((x) => x.id === id);
+    marcar(dk, id, hecho); aviso((b ? b.title : 'Bloque') + (hecho ? ': hecho' : ': sin marcar'), () => marcar(dk, id, !hecho)); return;
   }
   if (t.dataset.act === 'ajustes') { if (sheet) closeSheet(); openAjustes(); return; }
   if (t.dataset.dia) { openDia(t.dataset.dia); return; }
@@ -967,7 +1004,13 @@ document.addEventListener('click', (e) => {
   if (t.dataset.receta) { openReceta([t.dataset.receta]); return; }
   if (t.dataset.menu) { openReceta(MENU[+t.dataset.menu]); return; }
   if (t.dataset.sleep) { getDay(k).sleep = +t.dataset.sleep; saveDay(k); route(); return; }
-  if (t.dataset.agua) { const d = getDay(k); d.agua = Math.max(0, (d.agua || 0) + +t.dataset.agua); saveDay(k); route(); return; }
+  if (t.dataset.agua) {
+    const antes = getDay(k).agua || 0, pon = (v) => { getDay(k).agua = v; saveDay(k); route(); };
+    pon(Math.max(0, antes + +t.dataset.agua)); aviso(`Agua: ${getDay(k).agua} de ${aguaMeta()}`, () => pon(antes)); return;
+  }
+  if (t.dataset.act === 'deshacer') { const f = avisoFn; avisoFn = null; $('aviso').hidden = true; if (f) f(); return; }
+  if (t.dataset.act === 'peso') { openPeso(); return; }
+  if (t.dataset.act === 'cerrar-dia') { openCierre(k); return; }
   if (t.dataset.act === 'agua-meta') { const v = Math.round(numIn($('aguaMeta').value)); if (!(v >= 1 && v <= 20)) { $('aguaMsg').textContent = 'Escribe un número de vasos entre 1 y 20.'; return; } S.perfil.aguaMeta = v; savePerfil(); $('aguaMsg').textContent = 'Meta guardada: ' + v + ' vasos al día.'; route(); return; }
   if (t.dataset.wsel) { weekSel = +t.dataset.wsel; renderSemana(); return; }
   if (t.dataset.food) { const day = getDay(k), ok = t.dataset.food === 'ok'; day.comida = { ok, nota: ok ? '' : (day.comida && day.comida.nota) || '' }; saveDay(k); renderMesa(); return; }
@@ -984,16 +1027,17 @@ document.addEventListener('click', (e) => {
   if (t.dataset.act === 'backup-apply') { backupApply($('restoreIn').value); return; }
   if (t.dataset.act === 'medidas') { if (guardarMedidas($('peso'), $('cintura'), (m) => { $('medMsg').textContent = m; })) { renderAvance(); $('medMsg').textContent = 'Medidas guardadas.'; } return; }
   if (t.dataset.act === 'medidas-s') { if (guardarMedidas($('sPeso'), $('sCintura'), (m) => { $('sMsg').textContent = m; })) { closeSheet(); route(); note('Medidas guardadas.'); } return; }
-  if (t.dataset.act === 'hoy-all') { hoyAll = !hoyAll; renderHoy(); return; }
   if (!sess) return;
   audioOn();
   if (t.dataset.act === 'play') { if (sess.runStart) { sess.acc += Date.now() - sess.runStart; sess.runStart = null; } else { sess.runStart = Date.now(); wake(true); } renderSesion(); }
   else if (t.dataset.act === 'next') { (sess.spent = sess.spent || [])[sess.idx] = elapsed(); sess.acc = 0; sess.runStart = sess.runStart ? Date.now() : null; sess.idx++; renderSesion(); window.scrollTo(0, 0); }
   else if (t.dataset.act === 'end') { sess.ending = true; renderSesion(); setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 50); }
   else if (t.dataset.act === 'unend') { sess.ending = false; renderSesion(); }
-  else if (t.dataset.act === 'suave') {
-    const d = fromKey(sess.dayKey), b = dayPlan(d).find((x) => x.id === sess.blockId), n = sesion2027(b, d, !sess.suave);
-    Object.assign(sess, { suave: n.suave, list: n.list, parts: n.parts, subtitle: n.subtitle }); persistSess(); renderSesion();
+  else if (t.dataset.act === 'suave' || t.dataset.act === 'banco') {
+    const banco = t.dataset.act === 'banco';
+    if (banco) { S.perfil.bancoDesde = sess.variante === 'sin' ? sess.dayKey : 'no'; savePerfil(); }
+    const d = fromKey(sess.dayKey), b = dayPlan(d).find((x) => x.id === sess.blockId), n = sesion2027(b, d, banco ? !!sess.suave : !sess.suave);
+    Object.assign(sess, { suave: n.suave, variante: n.variante, prev: n.prev, list: n.list, parts: n.parts, subtitle: n.subtitle }); persistSess(); renderSesion();
   }
   else if (t.dataset.act === 'save') saveSession();
   else if (t.dataset.act === 'discard') { if (confirm('¿Descartar esta sesión? No se guarda nada de ella.')) { sess = null; dropSess(); clearInterval(tick); location.hash = '#hoy'; } return; }
@@ -1002,6 +1046,12 @@ document.addEventListener('click', (e) => {
   else if (t.dataset.effort) { sess.effort = +t.dataset.effort; renderSesion(); }
   else if (t.dataset.rpe) { const r = sess.rpe = sess.rpe || {}, v = +t.dataset.rpe; r[t.dataset.ex] = r[t.dataset.ex] === v ? undefined : v; renderSesion(); }
   else if (t.dataset.usar) { const n = t.dataset.usar, ei = sess.list.findIndex((x) => x[0] === n), arr = sess.sets[n] = sess.sets[n] || []; for (let i = 0; i < sess.list[ei][1]; i++) { arr[i] = arr[i] || {}; arr[i].w = t.dataset.uw; } renderSesion(); }
+  else if (t.dataset.f === 'ok' && sess.simple) {
+    const arr = sess.sets[t.dataset.ex] = sess.sets[t.dataset.ex] || [{}], s = arr[0], wi = $('w' + t.dataset.ei + '-0'); s.ok = !s.ok;
+    if (s.ok && wi && !s.w && wi.value) s.w = wi.value;
+    if (s.ok && !sess.runStart) sess.runStart = Date.now();
+    const caja = t.closest('.ex'); caja.classList.toggle('ok', s.ok); t.classList.toggle('ghost', !s.ok); t.setAttribute('aria-pressed', s.ok); t.textContent = s.ok ? 'Hecho ✓' : 'Marcar hecho'; tickSession();
+  }
   else if (t.dataset.f === 'ok') {
     const arr = sess.sets[t.dataset.ex] = sess.sets[t.dataset.ex] || []; const s = arr[+t.dataset.si] = arr[+t.dataset.si] || {}; s.ok = !s.ok;
     if (s.ok) {

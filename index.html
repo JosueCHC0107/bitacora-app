@@ -119,6 +119,19 @@ h1 em,h2 em{color:var(--clay)}
 .row.done .m{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .row.now .t{color:var(--clay)}.row.now .n b{color:var(--clay);font-style:italic}
 .row.quiet .n b{font-size:15px;color:var(--soft)}.row.quiet{min-height:44px}
+.row.past:not(.now) .n b,.row.past .t{color:var(--soft)}.row small i{font-style:normal;font-weight:600}.row.now small i,.row.past small i{color:inherit}.row.now small i{color:var(--clay)}
+.dia .row{min-height:58px}.dia .row.quiet{min-height:46px}.dia .mk{width:56px;height:56px;margin-right:-8px}.dia .gap{width:48px}.dia .m{width:32px;height:32px;font-size:16px}
+.hoybtn{gap:var(--s2);flex-wrap:nowrap}.btn.grande{flex:1;min-height:58px;border-radius:29px;font-size:18px}.hoybtn .btn.ghost{min-height:58px;border-radius:29px;padding:0 16px}.hoybtn .btn.ghost:only-child{flex:1}
+.hero .det{margin:4px 0 0;font-size:14px;line-height:1.35;color:var(--soft)}
+.luego{margin:var(--s3) 0 0;font-size:16px;color:var(--soft)}.luego b{font-weight:600;color:var(--ink)}
+.rapidos{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin-top:var(--s4)}.rapidos.solo{grid-template-columns:1fr}
+.rap{display:flex;flex-direction:column;justify-content:space-between;gap:var(--s2);min-height:112px;padding:12px 14px;border:0;border-radius:16px;background:var(--card);color:var(--ink);text-align:left;font:inherit}
+.rap span:first-child{display:flex;flex-direction:column}.rap b{font-weight:400;font-size:18px}.rap small{font-size:14px;color:var(--soft)}
+.rap .bt{display:flex;gap:var(--s2)}.rap .menos,.rap .mas{height:48px;border-radius:24px;border:1px solid var(--edge);background:none;color:var(--ink);font-size:20px}.rap .menos{width:48px;flex:none}.rap .menos:disabled{opacity:.35}.rap .mas{flex:1;border:0;background:var(--ink);color:var(--bg);font-size:17px;font-weight:600}
+.rap .m{align-self:flex-end;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--edge);display:grid;place-items:center;font-size:20px}.rap.ok .m{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#aviso{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(var(--navgap) + var(--navh) + 10px);width:min(calc(100% - 32px),420px);display:flex;align-items:center;gap:var(--s2);padding:6px 6px 6px 18px;border-radius:28px;background:var(--navbg);color:var(--navink);font-size:15px}#aviso[hidden]{display:none}#aviso span{flex:1}#aviso button{min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--bg);color:var(--ink);font-size:15px;font-weight:600}
+.uno{display:flex;gap:var(--s2);margin-top:var(--s3);clear:both}.uno input{width:84px;height:52px;border-radius:12px;border:1px solid var(--edge);background:transparent;padding:0 12px;font-size:17px}.uno input.prev{color:var(--soft)}.uno .btn{flex:1;min-height:52px;font-size:16px}
+.como{margin-top:var(--s2)}.como summary{min-height:44px;display:flex;align-items:center;font-size:15px;color:var(--clay);cursor:pointer}
 .row .go{font-size:13px;font-weight:500;color:var(--clay);white-space:nowrap}
 .row .chv{margin-left:auto}
 .chk{width:22px;height:22px;flex:none;margin:0 11px;accent-color:var(--ink)}
@@ -293,6 +306,7 @@ body.in-session .wrap{padding-bottom:calc(var(--s6) + env(safe-area-inset-bottom
   <div class="top"><span id="dayNo">Bitácora</span><span class="r"><span id="dateTxt"></span><button type="button" class="gear" data-act="ajustes" aria-label="Ajustes: respaldo y nube"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span></div>
   <div id="view" class="view"></div>
   <p class="note" id="saveNote"></p>
+  <div id="aviso" role="status" hidden><span id="avisoTxt"></span><button type="button" data-act="deshacer">Deshacer</button></div>
 </main>
 <nav aria-label="Secciones">
   <a href="#hoy">Hoy</a><a href="#semana">Semana</a><a href="#mesa">Mesa</a><a href="#avance">Avance</a>

@@ -6,15 +6,17 @@
   // Josué: el horario depende de la fecha, para que cada día pasado conserve el suyo.
   // Hasta el 21 dic 2026 (boxeo y fuerza por separado) · 22–27 dic (4 días de fuerza) · desde el 28 dic (rutina 2027, abajo).
   const CAMBIO_4DIAS = new Date(2026, 11, 22), RUTINA_2027 = new Date(2026, 11, 28);
-  const dayPlanJosue = (d) => (d >= RUTINA_2027 ? dayPlan2027(d) : dayPlanAntes(d));
+  // rapido: marca de un toque (batido), como el agua; no va en la lista de bloques ni cuenta como pendiente.
+  const batido = B('batido', T(5, 15), T(5, 30), 'comida', 'Batido matutino', '1 scoop Revolution Iso Whey (unos 28 g de proteína) y 5 g de creatina', { opt: true, rapido: true });
+  const dayPlanJosue = (d) => (d >= DIC31 ? [...dayPlan2027(d), batido] : d >= RUTINA_2027 ? dayPlan2027(d) : dayPlanAntes(d));
 
   // ───────── Rutina 2027 ─────────
   const dias = (a, b) => Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()) - b) / 864e5);
-  const ENE4 = new Date(2027, 0, 4), MAR1 = new Date(2027, 2, 1), MAR6 = new Date(2027, 2, 6);
+  const DIC31 = new Date(2026, 11, 31), ENE11 = new Date(2027, 0, 11), ENE4 = new Date(2027, 0, 4), MAR1 = new Date(2027, 2, 1), MAR6 = new Date(2027, 2, 6);
   // Cada semana (lunes a domingo) pertenece al mes de su jueves. semana 0 = ensayo del 28 dic; 1 = 4 ene.
   function carrera(d) {
     const semana = Math.floor(dias(d, ENE4) / 7) + 1;
-    const fase = semana < 1 ? 'Ensayo' : semana <= 5 ? 'Google: Python' : semana <= 7 ? 'Google: capstone' : semana <= 8 ? 'Google: empleo con IA' : semana <= 12 ? 'Excel aplicado' : semana <= 17 ? 'FP&A' : semana <= 21 ? 'Power BI' : semana <= 25 ? 'IA aplicada' : 'Mantenimiento';
+    const fase = semana < 1 ? 'Google Data Analytics: preparación' : semana <= 5 ? 'Google Data Analytics: Python' : semana <= 7 ? 'Google Data Analytics: capstone' : semana <= 8 ? 'Google Data Analytics: cierre' : semana <= 12 ? 'Excel aplicado' : semana <= 17 ? 'FP&A' : semana <= 21 ? 'Power BI' : semana <= 25 ? 'IA aplicada' : 'Mantenimiento';
     return { semana, fase, mantenimiento: semana > 25 };
   }
   function dayPlan2027(d) {
@@ -25,15 +27,17 @@
     const listening = (s) => B('regreso', s, s + 1, 'ingles', 'Listening en inglés', 'Camino a casa');
     const CAR = 'Carrera finanzas e IA';
     if (w >= 1 && w <= 5) {
-      const ent = (act, sub) => B('main', T(19, 20), T(20, 20), 'entreno', 'Boxeo + fuerza', sub, { act, box: true });
-      const car = (mode) => B('main', T(19, 20), T(20, 20), 'datos', CAR, c.mantenimiento ? 'Mantenimiento · la licenciatura manda' : c.fase + ' · 60 min', { act: 'datos', mode, opt: c.mantenimiento });
+      // Sin banco hasta el 10 ene y una semana de transición: variante temporal (las listas están en data.js).
+      const temporal = d >= DIC31 && c.semana < 3, SB = { gA: 'Pecho, hombro y tríceps', gB: 'Espalda, pierna y bíceps', gC: 'Cuerpo completo' };
+      const ent = (act, sub) => B('main', T(19, 20), T(20, 20), 'entreno', 'Boxeo + fuerza', temporal ? SB[act] + (d < ENE11 ? ' · sin banco' : ' · 60 min') : sub, { act, box: true });
+      const car = (mode) => B('main', T(19, 20), T(20, 20), 'datos', CAR, c.mantenimiento ? 'Mantenimiento · el grado manda' : c.fase + ' · 60 min', { act: 'datos', mode, opt: c.mantenimiento });
       const main = { 1: ent('gA', 'Hombro y pecho alto · 60 min'), 2: car('mar'), 3: ent('gB', 'Espalda, pierna y hombro · 60 min'), 4: car('jue'), 5: ent('gC', 'Torso completo · 60 min') }[w];
       return [desayuno, ida, B('trabajo', 7, 17, 'trabajo', 'Trabajo', 'Hasta las 5:00', { track: false }), listening(17),
         B('descanso', 18, T(18, 35), 'cuidado', 'Descanso', 'Al menos 15 minutos, sin pantalla', { track: false }),
         B('cocina', T(18, 35), T(19, 20), 'comida', 'Cocina', 'La cena: plato fuerte del menú', { act: 'mesa' }), main,
         B('bano2', T(20, 20), T(20, 35), 'cuidado', 'Baño y cierre', 'Ducha y cierre de la jornada', { track: false }),
         B('cena', T(20, 35), T(21, 10), 'comida', 'Cena', 'Método del plato', { track: false, act: 'mesa' }),
-        B('corto', T(21, 15), T(21, 45), 'ingles', 'Lectura en inglés o libre', 'Opcional, en cama', { act: 'lectura', opt: true }), sleep];
+        B('corto', T(21, 15), T(21, 45), 'ingles', 'Lectura en inglés o libre', 'En cama', { act: 'lectura', opt: true }), sleep];
     }
     if (w === 6) {
       // Desde marzo se alternan: 6 mar carrera, 13 mar Black Frame, y así cada dos semanas.
@@ -41,7 +45,7 @@
       const tarde = !turno ? B('blackframe', 14, 16, 'marca', 'Black Frame', 'Producción del canal · 2 h')
         : !c.mantenimiento ? B('datos', 14, 16, 'datos', CAR, d < MAR1 ? c.fase + ' · 2 h' : 'Artefacto de ' + c.fase + ' · 2 h', { act: 'datos', mode: 'sab' })
           : d.getDate() <= 14 ? B('datos', 14, 16, 'datos', CAR, 'El artefacto del mes · 2 h', { act: 'datos', mode: 'sab' })
-            : B('datos', 14, 16, 'datos', 'Licenciatura o libre', 'Opcional', { opt: true });
+            : B('datos', 14, 16, 'datos', 'Grado en Finanzas o libre', 'Lo que pida la semana', { opt: true });
       return [desayuno, ida, B('trabajo', 7, 12, 'trabajo', 'Trabajo', 'Hasta las 12:00', { track: false }), listening(12),
         B('comida', 13, 14, 'comida', 'Comida', 'Método del plato', { track: false }), tarde, sleep];
     }

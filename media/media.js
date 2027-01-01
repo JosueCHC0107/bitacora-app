@@ -66,6 +66,18 @@ window.MEDIA = {
     'Remo con pecho apoyado': 'media/fuerza/remo-pecho-apoyado.mp4',
     'Pullover con mancuerna': 'media/fuerza/pullover.mp4',
     'Elevación lateral inclinada a una mano': 'media/fuerza/lateral-inclinada.mp4',
+    // Semana sin banco (ene 2027): cinco diagramas nuevos y el resto reusa videos.
+    'Press de piso con mancuernas': 'media/fuerza/press-pecho-piso.mp4',
+    'Press militar de pie': 'media/fuerza/press-de-hombro.mp4',
+    'Puente de glúteo en piso': 'media/fuerza/puente-gluteo.mp4',
+    'Sentadilla goblet con pausa': 'media/fuerza/sentadilla-goblet.mp4',
+    'Desplantes reversos': 'media/fuerza/zancadas.mp4',
+    'Hip thrust con mancuerna': 'media/fuerza/hip-thrust.mp4',
+    'Tríceps sobre la cabeza, de pie': 'media/fuerza/triceps-de-pie.svg',
+    'Remo inclinado con mancuernas': 'media/fuerza/remo-inclinado.svg',
+    'Remo a una mano apoyado en la rodilla': 'media/fuerza/remo-rodilla.svg',
+    'Plancha': 'media/fuerza/plancha.svg',
+    'Press banca con mancuernas': 'media/fuerza/press-banca.svg',
     // Explosivos de la rutina 2027: diagramas dibujados con tools/diagramas.js.
     'Push press con mancuernas': 'media/fuerza/push-press.svg',
     'Swing con mancuerna': 'media/fuerza/swing.svg',
